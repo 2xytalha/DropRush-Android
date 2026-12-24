@@ -16,3 +16,5 @@
 }
 # Keep JBox2D classes intact
 -keep class org.jbox2d.** { *; }
+# Keep WorkManager ReminderWorker instantiated via reflection
+-keep class com.talhaates.droprush.services.ReminderWorker { *; }

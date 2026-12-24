@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Replace with numeric Google Play Console Games project ID once configured.
-         Empty or placeholder value keeps Play Games in safe offline/local mode. -->
+         Set play_games_configured=true to activate Google Play Games Services v2
+         (Sign-In, Leaderboards, Achievements, and Saved Games Snapshots).
+         When false, the game runs cleanly in 100% offline/local mode. -->
     <string name="play_games_app_id" translatable="false">000000000000</string>
     <bool name="play_games_configured">false</bool>
 
@@ -10,4 +12,31 @@
     <string name="leaderboard_blitz" translatable="false"></string>
     <string name="leaderboard_daily" translatable="false"></string>
     <string name="leaderboard_weekly" translatable="false"></string>
+
+    <!-- 25 Career Achievement IDs (map 1-to-1 with CareerBadge.id when Play Console is ready) -->
+    <string name="achievement_first_rush" translatable="false"></string>
+    <string name="achievement_chain_reaction" translatable="false"></string>
+    <string name="achievement_unstoppable" translatable="false"></string>
+    <string name="achievement_blast_off" translatable="false"></string>
+    <string name="achievement_crossfire" translatable="false"></string>
+    <string name="achievement_clean_sweep" translatable="false"></string>
+    <string name="achievement_starfall" translatable="false"></string>
+    <string name="achievement_breaker" translatable="false"></string>
+    <string name="achievement_demolition" translatable="false"></string>
+    <string name="achievement_high_roller" translatable="false"></string>
+    <string name="achievement_millionaire" translatable="false"></string>
+    <string name="achievement_survivor" translatable="false"></string>
+    <string name="achievement_overdrive" translatable="false"></string>
+    <string name="achievement_speed_demon" translatable="false"></string>
+    <string name="achievement_extra_time" translatable="false"></string>
+    <string name="achievement_perfect_day" translatable="false"></string>
+    <string name="achievement_dedicated" translatable="false"></string>
+    <string name="achievement_all_rounder" translatable="false"></string>
+    <string name="achievement_collector" translatable="false"></string>
+    <string name="achievement_trendsetter" translatable="false"></string>
+    <string name="achievement_regular" translatable="false"></string>
+    <string name="achievement_taskmaster" translatable="false"></string>
+    <string name="achievement_seven_stars" translatable="false"></string>
+    <string name="achievement_personal_best" translatable="false"></string>
+    <string name="achievement_rush_legend" translatable="false"></string>
 </resources>

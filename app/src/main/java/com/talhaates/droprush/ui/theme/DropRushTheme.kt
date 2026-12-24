@@ -435,6 +435,7 @@ fun MenuAction(
 fun RushPage(
     modifier: Modifier = Modifier,
     backTitle: String? = null,
+    backIcon: ImageVector = ArcadeIcons.ChevronBack,
     onBack: (() -> Unit)? = null,
     maxWidth: Dp = 440.dp,
     showBackBar: Boolean = true,
@@ -466,7 +467,7 @@ fun RushPage(
                             .padding(horizontal = 14.dp, vertical = 8.dp)
                     ) {
                         Icon(
-                            imageVector = ArcadeIcons.ChevronBack,
+                            imageVector = backIcon,
                             contentDescription = null,
                             tint = Color.White,
                             modifier = Modifier.size(16.dp)

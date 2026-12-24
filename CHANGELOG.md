@@ -5,6 +5,12 @@ Reference iOS version: **v1.4.1 (Build 48)** — commit `01c7cc9306794d7a846ba64
 
 ## [Unreleased]
 
+### Phase 4 — Progression, Economy, Persistence, Play Games v2, Reminders & Complete UI Wiring
+- Ported full progression & economy core models (`CollectionProgress` with `DayReceipt` / monthly streak shield / idempotent CRDT `RewardJournal`, `CloudProgress` `ProgressSnapshot` v2 + 35-star `DeferredWallet`, `LocalStats` D1/D7/D30, `MenuBadges` & sticky `MenuUnlockRecord`, `ReminderPolicy`, 8-lesson `Tutorial`).
+- Implemented atomic persistence & stores (`AtomicFileStore`, `EndlessSaveStore`, `PreferencesStore`, `CollectionStore`, `CareerStore`, `LocalStatsStore`, `MenuUXStore`, `ProgressCloudStore`, and central `GameManager`).
+- Implemented modular `PlayGamesService` (`PlayGamesV2Gateway` for Auth, Leaderboards, Achievements, and Saved Games Snapshots v2 + safe offline fallback) and `WorkManager`-based `GameReminders` with 7-language notifications and Android 13+ `POST_NOTIFICATIONS` pre-prompt.
+- Completed all remaining Jetpack Compose screens (`CosmeticPreview`, `CollectionScreen`, `CareerScreen`, `WeeklyScreen`, `LeaderboardScreen`, 8-lesson interactive `TutorialScreen`, `RoundRewardsCard`, `SettingsScreen`, `LanguageDialogScreen`, `AboutDialogScreen`, `LocalStatsScreen`, `CloudSettingsScreen`, `ReminderPromptOverlay`) and wired `DropRushAppRoot`, `MainActivity`, and `DropRushApplication`.
+
 ### Phase 3 — Procedural Art, 60/120+ FPS Game Renderer, Localization & Core Menus
 - Ported cosmetic definitions (`Cosmetics.kt` — 12 block themes, 8 trails, 7 bursts, 7 fields), `CareerProgress`, `LeaderboardRules`, and complete 7-language copy catalogs (`en, tr, es, de, fr, ja, pt`) across `GameLanguage`, `CareerCopy`, `CollectionCopy`, `WeeklyCopy`, `LocalStatsCopy`, and `CloudCopy` (with Google Play Games / Cloud Sync terminology for Android).
 - Built procedural high-DPI artwork (`ArcadeTextures`, `CosmeticArt`) with exact CoreGraphics coordinate parity, zero-allocation 384-particle `BurstRenderer`, and Choreographer-driven `GameBoardView` supporting 60/90/120+ Hz, `RenderBudget`, multi-touch drag + fly-by bonus taps, power effects, and banners.
