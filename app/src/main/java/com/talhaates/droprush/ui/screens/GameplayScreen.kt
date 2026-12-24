@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -983,9 +984,12 @@ private fun RoundFooterHud(
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Black,
                     fontFamily = ArcadeFont,
-                    modifier = Modifier
-                        .scale(comboScale.value)
-                        .offset(y = (-14f * (comboScale.value - 1f)).dp)
+                    modifier = Modifier.graphicsLayer {
+                        val s = comboScale.value
+                        scaleX = s
+                        scaleY = s
+                        translationY = (-14f * (s - 1f)).dp.toPx()
+                    }
                 )
             }
             if (hud.mode != GameMode.ENDLESS) {

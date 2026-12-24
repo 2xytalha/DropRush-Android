@@ -29,3 +29,15 @@ Bundle (AAB) infrastructure for future Google Play distribution:
 ```bash
 ./gradlew bundleRelease
 ```
+
+## Testing on a Physical Android Device (CI APK)
+
+Every push to `main` triggers **DropRush! Android CI & APK Build** in GitHub Actions, running unit/gameplay/economy/persistence/Compose UI tests, Android Lint, debug APK assembly, and unsigned release AAB verification. Download the ready-to-install APK from the workflow run's **`DropRush-Android-APK`** artifact (`DropRush-1.4.1-debug.apk`).
+
+## Configuring Google Play Games Services v2
+
+The app runs 100% offline/locally by default (`play_games_configured = false`). When ready to enable Google Play Games Sign-In, Leaderboards, Achievements, and Saved Games Snapshots:
+
+1. Fill in `play_games_app_id`, the 4 leaderboard IDs, and the 25 achievement IDs in [`app/src/main/res/values/games_ids.xml`](app/src/main/res/values/games_ids.xml).
+2. Set `play_games_configured` to `true`.
+

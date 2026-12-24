@@ -3,7 +3,13 @@
 All notable changes to **DropRush! (Android)** are documented in this file.
 Reference iOS version: **v1.4.1 (Build 48)** — commit `01c7cc9306794d7a846ba643eeb29f8420e0fb71` (`2xytalha/TiltFuse`).
 
-## [Unreleased]
+## [1.4.1] — Complete Android Port (iOS `01c7cc93` Parity)
+
+### Phase 5 — Comprehensive Tests, Performance Audit, Lint, CI & APK/AAB Distribution
+- Added 34 new automated tests (total **49 passing tests**, 0 failures, 0 skipped) across `EconomyAndProgressionTest`, `LocalizationAndContrastTest`, `PersistenceAtomicTest`, `ComposeUiTest` (with Robolectric NATIVE Skia rendering for 1080×1350 daily poster verification), plus Android instrumentation tests (`DropRushInstrumentedTest`).
+- Audited Android Lint (**0 errors**) and eliminated active-gameplay combo animation recompositions via GPU `graphicsLayer`.
+- Configured R8 keep rules (`proguard-rules.pro`) including `ReminderWorker`, `kotlinx.serialization`, and `JBox2D`, verifying both installable debug APK (`16 MB`) and unsigned R8 release AAB (`7.0 MB`).
+- Verified full GitHub Actions CI pipeline publishing `DropRush-Android-APK`, `DropRush-Android-Release-AAB-Unsigned`, and `DropRush-Android-Reports`.
 
 ### Phase 4 — Progression, Economy, Persistence, Play Games v2, Reminders & Complete UI Wiring
 - Ported full progression & economy core models (`CollectionProgress` with `DayReceipt` / monthly streak shield / idempotent CRDT `RewardJournal`, `CloudProgress` `ProgressSnapshot` v2 + 35-star `DeferredWallet`, `LocalStats` D1/D7/D30, `MenuBadges` & sticky `MenuUnlockRecord`, `ReminderPolicy`, 8-lesson `Tutorial`).
