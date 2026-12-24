@@ -5,6 +5,11 @@ Reference iOS version: **v1.4.1 (Build 48)** — commit `01c7cc9306794d7a846ba64
 
 ## [Unreleased]
 
+### Phase 3 — Procedural Art, 60/120+ FPS Game Renderer, Localization & Core Menus
+- Ported cosmetic definitions (`Cosmetics.kt` — 12 block themes, 8 trails, 7 bursts, 7 fields), `CareerProgress`, `LeaderboardRules`, and complete 7-language copy catalogs (`en, tr, es, de, fr, ja, pt`) across `GameLanguage`, `CareerCopy`, `CollectionCopy`, `WeeklyCopy`, `LocalStatsCopy`, and `CloudCopy` (with Google Play Games / Cloud Sync terminology for Android).
+- Built procedural high-DPI artwork (`ArcadeTextures`, `CosmeticArt`) with exact CoreGraphics coordinate parity, zero-allocation 384-particle `BurstRenderer`, and Choreographer-driven `GameBoardView` supporting 60/90/120+ Hz, `RenderBudget`, multi-touch drag + fly-by bonus taps, power effects, and banners.
+- Built Compose Arcade Design System (`DropRushTheme`, `ArcadeIcons`, `LobbyChrome` 5-tab golden dock, `MainMenuScreen` with tilted illustrated `ModeStack`, `GameplayScreen` responsive portrait/landscape HUD, Pause/GameOver overlays, `SettingsControls`, and `DailyResultsScreen` with 1080×1350 PNG poster share).
+
 ### Phase 2 — Game Engine, JBox2D Physics, Controls, Audio & Haptics
 - Ported all pure-Kotlin gameplay rules with 1:1 iOS balance parity (`Board`, `BlockLayout`, `GameplayRules`, `DifficultyProfile`, `GameMode`, `CeilingHazard`, `ClusterFuse`, `ColorMagnet`, `MatchFinder`, `MatchReward`, `RestingMatchScanner`, `RecolorMatchGate`, `TiltPhysics`, `MotionAssist`, `JuiceTuning`, `RenderBudget`, `RoundLayout`, `FlyByBonus`, `EndlessRescue`, `DailySequence` SplitMix64 checksum `6552`, `WeeklyChallenge`, `DailyMissions`, `EndlessSave`, `ArcadeCue` 29 PCM waveforms, `AudioPlayback`).
 - Built `DropRushPhysicsWorld` on JBox2D (`PTM = 150.0`, 8-vertex chamfered squares, U-wall `ChainShape`, roof `EdgeShape`, fixed-timestep 120 Hz accumulator).
