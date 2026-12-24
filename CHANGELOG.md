@@ -5,6 +5,12 @@ Reference iOS version: **v1.4.1 (Build 48)** — commit `01c7cc9306794d7a846ba64
 
 ## [Unreleased]
 
+### Phase 2 — Game Engine, JBox2D Physics, Controls, Audio & Haptics
+- Ported all pure-Kotlin gameplay rules with 1:1 iOS balance parity (`Board`, `BlockLayout`, `GameplayRules`, `DifficultyProfile`, `GameMode`, `CeilingHazard`, `ClusterFuse`, `ColorMagnet`, `MatchFinder`, `MatchReward`, `RestingMatchScanner`, `RecolorMatchGate`, `TiltPhysics`, `MotionAssist`, `JuiceTuning`, `RenderBudget`, `RoundLayout`, `FlyByBonus`, `EndlessRescue`, `DailySequence` SplitMix64 checksum `6552`, `WeeklyChallenge`, `DailyMissions`, `EndlessSave`, `ArcadeCue` 29 PCM waveforms, `AudioPlayback`).
+- Built `DropRushPhysicsWorld` on JBox2D (`PTM = 150.0`, 8-vertex chamfered squares, U-wall `ChainShape`, roof `EdgeShape`, fixed-timestep 120 Hz accumulator).
+- Built pure-JVM `GameSimulation`, Android `AudioManager`, `HapticController` (API 26–35), and `TiltController` (iOS sign/g-unit conversion + accelerometer fallback).
+- Verified with 15 passing unit and headless Box2D physics simulation tests (`CoreGameplayRulesTest`, `PhysicsSimulationTest`).
+
 ### Phase 1 — Analysis, Architecture & Project Foundation
 - Audited full iOS `TiltFuse` codebase at `01c7cc9306794d7a846ba643eeb29f8420e0fb71`.
 - Initialized native Android Kotlin + Jetpack Compose project (`com.talhaates.droprush`, minSdk 26, targetSdk 35, Gradle 8.11.1, AGP 8.9.3, Kotlin 2.1.20).
