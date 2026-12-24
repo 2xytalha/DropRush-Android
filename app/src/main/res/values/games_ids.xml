@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Replace with numeric Google Play Console Games project ID once configured.
+         Empty or placeholder value keeps Play Games in safe offline/local mode. -->
+    <string name="play_games_app_id" translatable="false">000000000000</string>
+    <bool name="play_games_configured">false</bool>
+
+    <!-- Leaderboard IDs (map 1-to-1 with iOS GameMode.leaderboardID when Play Console is ready) -->
+    <string name="leaderboard_endless" translatable="false"></string>
+    <string name="leaderboard_blitz" translatable="false"></string>
+    <string name="leaderboard_daily" translatable="false"></string>
+    <string name="leaderboard_weekly" translatable="false"></string>
+</resources>
