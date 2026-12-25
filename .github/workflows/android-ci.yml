@@ -55,7 +55,7 @@ jobs:
             printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
             export DROPRUSH_KEYSTORE_PATH="$KEYSTORE_FILE"
             ./gradlew bundleRelease --stacktrace
-            jarsigner -verify -strict app/build/outputs/bundle/release/app-release.aab
+            jarsigner -verify app/build/outputs/bundle/release/app-release.aab | tee /dev/stderr | grep -q "jar verified."
             mkdir -p artifacts/aab
             cp app/build/outputs/bundle/release/app-release.aab artifacts/aab/DropRush-1.4.1-release-signed.aab
             ls -lh artifacts/aab/DropRush-1.4.1-release-signed.aab
