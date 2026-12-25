@@ -1,7 +1,21 @@
 # Changelog
 
 All notable changes to **DropRush! (Android)** are documented in this file.
-Reference iOS version: **v1.4.1 (Build 48)** — commit `01c7cc9306794d7a846ba643eeb29f8420e0fb71` (`2xytalha/TiltFuse`).
+Reference iOS version: **v1.4.1 (Build 48)** — commit `ffbabbeb76f812ec5cffafdce4f985d8defabb5b` (`2xytalha/TiltFuse`).
+
+## [1.4.1+sync-ffbabbe] — iOS `ffbabbeb` Parity, Launch Animation & Phone Portrait Lock
+
+### iOS Sync (`8fb9d60` & `ffbabbeb`)
+- **Streamlined Lobby & Weekly Event Popup:** Removed `LobbyTopBar`; overlaid Home utility buttons directly on the play stack (Settings top-left, unlocked Weekly Event gold trophy with unread badge top-right). Weekly Event now opens in a rounded modal sheet over the lobby with in-sheet Weekly Rankings navigation.
+- **Restored Lobby Proportions & Light Surfaces:** Restored original `ModeStack` artwork proportions (`0.98f` portrait / `0.49f` wide, up to `570dp`), upgraded mode record capsules to match mode ramps, switched `RushHeader` and secondary `MenuAction` pills to light white+accent translucent surfaces (`LocalLobbyAccent`), and hid top back buttons on primary dock tabs (`LocalLobbyPrimaryPage`).
+- **Scoped Star Wallets:** Missions now displays only Lifetime Stars (`missions.lifetimeStars`) and Collection/Themes displays only Spendable Balance (`collection.balance`).
+- **Compact Career Hub & Paginated Achievements:** Updated `ProgressHubTabs` to switch directly between **Career** and **Local Stats**, replaced the Career Local Stats button with Settings, and grouped the 25 achievements into collapsible **Earned** and **Locked** cards paginated 4 per page across all 7 languages.
+- **Rankings Polish:** Applied orange header accent and constrained Refresh button width (`245dp`) on `LeaderboardScreen`.
+
+### Android Platform Additions
+- **Exact iOS Launch Animation:** Added edge-to-edge `LaunchIntroOverlay` (`LaunchSky` `#BBEFFF`, upright `DropRushWordmark`, 3 spring-assembling `IntroBlocks` staggered at `0ms / 120ms / 260ms` with perceptual spring `dampingRatio = 0.75, stiffness = 58.7`, `ASSEMBLE` audio cue at `460ms`, `1370ms` total / `240ms` reduceMotion, and `250ms` / `160ms` fade-out into the live lobby) paired with `values-v31/themes.xml` (`windowSplashScreenBackground = #BBEFFF`, zero splash exit delay) for a seamless Android 12+ handoff.
+- **Portrait Lock on Mobile Phones:** Added `DeviceOrientationPolicy` in `MainActivity` enforcing `SCREEN_ORIENTATION_PORTRAIT` on mobile phones (`smallestScreenWidthDp < 600`) so tilt controls stay stable, while leaving tablets and unfolded foldables (`>= 600dp`) free to rotate between portrait and landscape.
+- **Tests & Contrast Verification:** Expanded automated suite to **54/54 passing tests** (0 failed, 0 skipped, 0 Lint errors), including WCAG AA checks for translucent white+accent surfaces (`alpha = 0.16, 0.17`), launch intro rendering, paginated Career achievements, scoped star wallets, Career/Stats hub tabs, and `DeviceOrientationPolicy`.
 
 ## [1.4.1] — Complete Android Port (iOS `01c7cc93` Parity)
 

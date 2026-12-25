@@ -4,7 +4,7 @@
 - **Minimum SDK:** Android 8.0 (API 26)
 - **Target / Compile SDK:** Android 15 (API 35)
 - **Language & UI:** Kotlin 2.1, Jetpack Compose (Material 3 primitives with custom Arcade design system), Coroutines + `StateFlow`
-- **Reference iOS Baseline:** `2xytalha/TiltFuse` commit `01c7cc9306794d7a846ba643eeb29f8420e0fb71`
+- **Reference iOS Baseline:** `2xytalha/TiltFuse` commit `ffbabbeb76f812ec5cffafdce4f985d8defabb5b`
 
 ## 1. Layered Module Structure
 
@@ -71,3 +71,11 @@ Apple SpriteKit's `SKPhysicsWorld` is built directly on **Box2D**. To reproduce 
   - When `res/bool/play_games_configured` is `false` (default until Play Console setup), the gateway stays cleanly in local/offline mode with zero crashes or forced sign-in popups.
   - **Cross-Platform iOS ↔ Android Sync:** Deliberately deferred without adding unauthorized paid services. Because both platforms share the identical `ProgressSnapshot` v2 schema and CRDT merge semantics, a shared cross-platform transport can be plugged in cleanly after ChatGPT and Talha decide on the backend strategy.
 - **Notifications:** `ReminderPlanner` (pure Kotlin, identical rules to iOS: max 2/day, 1h spacing, UTC streak protection priority, daytime-only) schedules one-shot `WorkManager` requests with Android 13+ `POST_NOTIFICATIONS` two-stage pre-prompt consent.
+
+## 6. Launch Experience & Responsive Orientation Policy
+
+- **Seamless iOS-Matched Launch Animation:**
+  - `res/values-v31/themes.xml` configures `android:windowSplashScreenBackground = @color/launch_sky` (`#BBEFFF`) with `windowSplashScreenAnimationDuration = 0`, handing off directly into Compose's edge-to-edge `LaunchIntroOverlay` with zero blank-frame flash.
+  - `LaunchIntroOverlay` renders the upright `DropRushWordmark` and 3 spring-assembling `IntroBlocks` (`Honey` 0ms, `Coral` 120ms, `Blue` 260ms, `dampingRatio = 0.75f`, `stiffness = 58.7f` matching SwiftUI `.spring(duration: 0.82, bounce: 0.25)`), triggers `ArcadeCue.ASSEMBLE` at 460ms, and cross-fades cleanly into the live lobby (`250ms` normal / `160ms` reduceMotion after `1370ms` / `240ms`).
+- **Phone Portrait Lock vs. Tablet Freedom (`DeviceOrientationPolicy`):**
+  - `MainActivity` evaluates `configuration.smallestScreenWidthDp` in `onCreate` and `onConfigurationChanged`: phones (`< 600dp`) are locked to `SCREEN_ORIENTATION_PORTRAIT` so tilt steering never rotates unexpectedly mid-play, while tablets and unfolded foldables (`>= 600dp`) remain `SCREEN_ORIENTATION_UNSPECIFIED` to support both portrait and landscape layouts.

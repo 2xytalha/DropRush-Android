@@ -5,7 +5,7 @@ Native Android port of **DropRush!** (Kotlin, Jetpack Compose, JBox2D 2D physics
 - **Package ID:** `com.talhaates.droprush`
 - **Minimum Android Version:** Android 8.0 (API 26)
 - **Target Android Version:** Android 15 (API 35)
-- **Reference iOS Commit:** `01c7cc9306794d7a846ba643eeb29f8420e0fb71` (v1.4.1 / Build 48)
+- **Reference iOS Commit:** `ffbabbeb76f812ec5cffafdce4f985d8defabb5b` (v1.4.1 / Build 48)
 
 ## Project Documentation
 

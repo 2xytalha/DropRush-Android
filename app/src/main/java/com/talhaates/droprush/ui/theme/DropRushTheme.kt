@@ -84,6 +84,8 @@ import kotlin.math.sin
 val LocalGameLanguage = compositionLocalOf { GameLanguage.EN }
 val LocalReduceMotion = compositionLocalOf { false }
 val LocalClickFeedback = compositionLocalOf { {} }
+val LocalLobbyPrimaryPage = compositionLocalOf { false }
+val LocalLobbyAccent = compositionLocalOf { TiltFuseColors.rushBlue }
 
 /**
  * Shared arcade visual language matching iOS TiltFuseColors 1:1.
@@ -313,13 +315,12 @@ fun RushHeader(
         verticalArrangement = Arrangement.spacedBy(5.dp),
         modifier = modifier
             .fillMaxWidth()
-            .shadow(4.dp, shape, ambientColor = TiltFuseColors.ink, spotColor = TiltFuseColors.ink)
-            .background(
-                Brush.verticalGradient(listOf(TiltFuseColors.ink.copy(alpha = 0.92f), TiltFuseColors.ink)),
-                shape
-            )
+            .shadow(3.dp, shape, ambientColor = accent.copy(alpha = 0.28f), spotColor = accent.copy(alpha = 0.28f))
+            .background(Color.White, shape)
+            .background(accent.copy(alpha = 0.17f), shape)
             .arcadeGloss(23.dp)
-            .padding(14.dp)
+            .border(2.dp, accent.copy(alpha = 0.65f), shape)
+            .padding(10.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -345,19 +346,18 @@ fun RushHeader(
             }
             Text(
                 text = title,
-                color = Color.White,
+                color = TiltFuseColors.ink,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Black,
                 fontFamily = ArcadeFont,
                 textAlign = TextAlign.Center,
-                style = TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.35f), Offset(0f, 2f), 2f)),
                 modifier = Modifier.semantics { heading() }
             )
         }
         if (subtitle != null) {
             Text(
                 text = subtitle,
-                color = Color.White,
+                color = TiltFuseColors.ink,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = ArcadeFont,
@@ -376,7 +376,9 @@ fun MenuAction(
     enabled: Boolean = true,
     onClick: () -> Unit
 ) {
+    val accent = LocalLobbyAccent.current
     val shape = RoundedCornerShape(18.dp)
+    val contentColor = if (primary) Color.White else TiltFuseColors.ink
     ArcadePressButton(
         onClick = onClick,
         enabled = enabled,
@@ -392,20 +394,35 @@ fun MenuAction(
                 .drawBehind {
                     val r = 18.dp.toPx()
                     drawRoundRect(
-                        color = TiltFuseColors.ink,
+                        color = accent.copy(alpha = 0.42f),
                         topLeft = Offset(0f, 4.dp.toPx()),
                         size = size,
                         cornerRadius = CornerRadius(r, r)
                     )
                 }
-                .background(
-                    brush = if (primary) TiltFuseColors.endlessMenu
-                    else Brush.verticalGradient(listOf(Color(0xFF23346B), TiltFuseColors.ink)),
-                    shape = shape
+                .then(
+                    if (primary) {
+                        Modifier.background(TiltFuseColors.endlessMenu, shape)
+                    } else {
+                        Modifier
+                            .background(Color.White, shape)
+                            .background(accent.copy(alpha = 0.16f), shape)
+                    }
                 )
+                .drawWithContent {
+                    drawContent()
+                    val r = 18.dp.toPx()
+                    drawRoundRect(
+                        brush = Brush.verticalGradient(
+                            listOf(Color.White.copy(alpha = 0.55f), Color.Transparent, Color.Black.copy(alpha = 0.18f))
+                        ),
+                        cornerRadius = CornerRadius(r, r),
+                        style = Stroke(width = 4.dp.toPx())
+                    )
+                }
                 .border(
                     width = 1.8.dp,
-                    color = if (primary) Color.White else TiltFuseColors.rim.copy(alpha = 0.68f),
+                    color = if (primary) Color.White else accent.copy(alpha = 0.60f),
                     shape = shape
                 )
                 .padding(horizontal = 14.dp, vertical = 12.dp)
@@ -413,19 +430,23 @@ fun MenuAction(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = Color.White,
+                tint = contentColor,
                 modifier = Modifier.size(19.dp)
             )
             Text(
                 text = title,
-                color = Color.White,
+                color = contentColor,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.ExtraBold,
                 fontFamily = ArcadeFont,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                style = TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.32f), Offset(0f, 2f), 2f))
+                style = if (primary) {
+                    TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.22f), Offset(0f, 2f), 2f))
+                } else {
+                    TextStyle.Default
+                }
             )
         }
     }
@@ -441,11 +462,13 @@ fun RushPage(
     showBackBar: Boolean = true,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val isPrimaryLobby = LocalLobbyPrimaryPage.current
+    val lobbyAccent = LocalLobbyAccent.current
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier.fillMaxSize()
     ) {
-        if (showBackBar && onBack != null && backTitle != null) {
+        if (showBackBar && !isPrimaryLobby && onBack != null && backTitle != null) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -463,18 +486,18 @@ fun RushPage(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier
                             .defaultMinSize(minHeight = 44.dp)
-                            .arcadeCard(16.dp, fill = TiltFuseColors.ink, accent = TiltFuseColors.electric)
+                            .arcadeCard(16.dp, fill = TiltFuseColors.sky, accent = lobbyAccent)
                             .padding(horizontal = 14.dp, vertical = 8.dp)
                     ) {
                         Icon(
                             imageVector = backIcon,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = TiltFuseColors.ink,
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
                             text = backTitle,
-                            color = Color.White,
+                            color = TiltFuseColors.ink,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.ExtraBold,
                             fontFamily = ArcadeFont,

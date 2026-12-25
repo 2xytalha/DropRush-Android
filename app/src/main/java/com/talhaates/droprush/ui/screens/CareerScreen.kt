@@ -51,19 +51,23 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import com.talhaates.droprush.core.CareerBadge
 import com.talhaates.droprush.core.CareerCopy
 import com.talhaates.droprush.core.CareerProgress
 import com.talhaates.droprush.core.CareerSummary
 import com.talhaates.droprush.core.CloudCopy
+import com.talhaates.droprush.core.GameLanguage
 import com.talhaates.droprush.core.GameText
-import com.talhaates.droprush.core.LocalStatsCopy
 import com.talhaates.droprush.core.detail
 import com.talhaates.droprush.core.text
 import com.talhaates.droprush.core.title
 import com.talhaates.droprush.data.CareerSyncState
 import com.talhaates.droprush.ui.components.ArcadeIcons
 import com.talhaates.droprush.ui.theme.ArcadeFont
+import com.talhaates.droprush.ui.theme.ArcadePressButton
 import com.talhaates.droprush.ui.theme.LocalGameLanguage
 import com.talhaates.droprush.ui.theme.LocalReduceMotion
 import com.talhaates.droprush.ui.theme.MenuAction
@@ -76,8 +80,8 @@ import java.time.Instant
 
 /**
  * Career profile, 100-level progression shield, milestone star rewards,
- * 4 profile frames, Local Stats / Cloud Sync shortcuts, Play Games sync status,
- * and all 25 Career achievements matching iOS CareerView.swift.
+ * 4 profile frames, Settings / Cloud Sync shortcuts, Play Games sync status,
+ * and collapsible paginated Earned/Locked achievements matching iOS CareerView.swift.
  */
 @Composable
 fun CareerScreen(
@@ -85,7 +89,7 @@ fun CareerScreen(
     summary: CareerSummary,
     syncState: CareerSyncState,
     hubTabs: @Composable () -> Unit,
-    onOpenStats: () -> Unit,
+    onOpenSettings: () -> Unit,
     onOpenCloud: () -> Unit,
     onRetrySync: () -> Unit,
     onClose: () -> Unit,
@@ -94,6 +98,11 @@ fun CareerScreen(
     val language = LocalGameLanguage.current
     val fontScale = LocalDensity.current.fontScale
     val isLargeFont = fontScale >= 1.45f
+
+    var expandedAchievements by remember { mutableStateOf<Boolean?>(null) }
+    var achievementPage by remember { mutableIntStateOf(0) }
+    val earnedBadges = remember(summary) { CareerBadge.entries.filter { summary.basisPoints(it) >= 10_000 } }
+    val lockedBadges = remember(summary) { CareerBadge.entries.filter { summary.basisPoints(it) < 10_000 } }
 
     RushPage(
         backTitle = language(GameText.HOME),
@@ -107,7 +116,7 @@ fun CareerScreen(
             RushHeader(
                 title = CareerCopy.CAREER.text(language),
                 icon = ArcadeIcons.Person,
-                accent = TiltFuseColors.dailyInk
+                accent = TiltFuseColors.mint
             )
             hubTabs()
 
@@ -117,10 +126,10 @@ fun CareerScreen(
             if (isLargeFont) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     MenuAction(
-                        title = LocalStatsCopy.TITLE.text(language),
-                        icon = ArcadeIcons.ChartBar,
+                        title = language(GameText.SETTINGS),
+                        icon = ArcadeIcons.Settings,
                         primary = false,
-                        onClick = onOpenStats
+                        onClick = onOpenSettings
                     )
                     MenuAction(
                         title = CloudCopy.TITLE.text(language),
@@ -135,10 +144,10 @@ fun CareerScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     MenuAction(
-                        title = LocalStatsCopy.TITLE.text(language),
-                        icon = ArcadeIcons.ChartBar,
+                        title = language(GameText.SETTINGS),
+                        icon = ArcadeIcons.Settings,
                         primary = false,
-                        onClick = onOpenStats,
+                        onClick = onOpenSettings,
                         modifier = Modifier.weight(1f)
                     )
                     MenuAction(
@@ -185,15 +194,209 @@ fun CareerScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
+            AchievementGroupCard(
+                title = achievementGroupTitle(earned = true, language = language),
+                icon = ArcadeIcons.CheckCircle,
+                accent = TiltFuseColors.mint,
+                badges = earnedBadges,
+                summary = summary,
+                expanded = expandedAchievements == true,
+                page = achievementPage,
+                tag = "career.earned",
+                onToggle = {
+                    expandedAchievements = if (expandedAchievements == true) null else true
+                    achievementPage = 0
+                },
+                onPageChange = { achievementPage = it }
+            )
+
+            AchievementGroupCard(
+                title = achievementGroupTitle(earned = false, language = language),
+                icon = ArcadeIcons.Lock,
+                accent = TiltFuseColors.dailyInk,
+                badges = lockedBadges,
+                summary = summary,
+                expanded = expandedAchievements == false,
+                page = achievementPage,
+                tag = "career.locked",
+                onToggle = {
+                    expandedAchievements = if (expandedAchievements == false) null else false
+                    achievementPage = 0
+                },
+                onPageChange = { achievementPage = it }
+            )
+        }
+    }
+}
+
+private const val ACHIEVEMENT_PAGE_SIZE = 4
+
+private fun achievementGroupTitle(earned: Boolean, language: GameLanguage): String = if (earned) {
+    when (language) {
+        GameLanguage.EN -> "Earned"
+        GameLanguage.TR -> "Kazanılanlar"
+        GameLanguage.ES -> "Conseguidos"
+        GameLanguage.DE -> "Erreicht"
+        GameLanguage.FR -> "Obtenus"
+        GameLanguage.JA -> "獲得済み"
+        GameLanguage.PT -> "Conquistadas"
+    }
+} else {
+    when (language) {
+        GameLanguage.EN -> "Locked"
+        GameLanguage.TR -> "Kilitliler"
+        GameLanguage.ES -> "Bloqueados"
+        GameLanguage.DE -> "Gesperrt"
+        GameLanguage.FR -> "Verrouillés"
+        GameLanguage.JA -> "未獲得"
+        GameLanguage.PT -> "Bloqueadas"
+    }
+}
+
+@Composable
+private fun AchievementGroupCard(
+    title: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    accent: Color,
+    badges: List<CareerBadge>,
+    summary: CareerSummary,
+    expanded: Boolean,
+    page: Int,
+    tag: String,
+    onToggle: () -> Unit,
+    onPageChange: (Int) -> Unit
+) {
+    val language = LocalGameLanguage.current
+    val pages = ((badges.size + ACHIEVEMENT_PAGE_SIZE - 1) / ACHIEVEMENT_PAGE_SIZE).coerceAtLeast(1)
+    val clampedPage = page.coerceIn(0, pages - 1)
+    val visibleBadges = if (expanded && badges.isNotEmpty()) {
+        badges.drop(clampedPage * ACHIEVEMENT_PAGE_SIZE).take(ACHIEVEMENT_PAGE_SIZE)
+    } else {
+        emptyList()
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .arcadeCard(20.dp, fill = Color.White, accent = accent)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 48.dp)
+                .clickable(enabled = badges.isNotEmpty(), onClick = onToggle)
+                .padding(horizontal = 14.dp, vertical = 12.dp)
+                .testTag(tag)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(18.dp)
+            )
+            Text(
+                text = title,
+                fontFamily = ArcadeFont,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 16.sp,
+                color = TiltFuseColors.ink,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = language.number(badges.size.toLong()),
+                fontFamily = ArcadeFont,
+                fontWeight = FontWeight.Black,
+                fontSize = 15.sp,
+                color = accent
+            )
+            Icon(
+                imageVector = if (expanded) ArcadeIcons.ChevronUp else ArcadeIcons.ChevronDown,
+                contentDescription = null,
+                tint = if (badges.isEmpty()) TiltFuseColors.mutedInk.copy(alpha = 0.45f) else accent,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+
+        if (expanded && visibleBadges.isNotEmpty()) {
+            HorizontalDivider(color = TiltFuseColors.rim.copy(alpha = 0.45f))
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .arcadeCard(22.dp)
                     .padding(horizontal = 14.dp)
             ) {
-                CareerBadge.entries.forEachIndexed { idx, badge ->
+                visibleBadges.forEachIndexed { idx, badge ->
                     if (idx > 0) HorizontalDivider(color = TiltFuseColors.rim.copy(alpha = 0.45f))
                     AchievementBadgeRow(badge = badge, summary = summary)
+                }
+            }
+            if (pages > 1) {
+                HorizontalDivider(color = TiltFuseColors.rim.copy(alpha = 0.45f))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 44.dp)
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    ArcadePressButton(
+                        onClick = { onPageChange((clampedPage - 1).coerceAtLeast(0)) },
+                        enabled = clampedPage > 0,
+                        cornerRadius = 12.dp,
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = 44.dp, minHeight = 40.dp)
+                            .testTag("$tag.prev")
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .defaultMinSize(minWidth = 44.dp, minHeight = 40.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(TiltFuseColors.sky.copy(alpha = if (clampedPage > 0) 1f else 0.45f))
+                        ) {
+                            Icon(
+                                imageVector = ArcadeIcons.ChevronBack,
+                                contentDescription = null,
+                                tint = if (clampedPage > 0) accent else TiltFuseColors.mutedInk.copy(alpha = 0.45f),
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = "${clampedPage + 1} / $pages",
+                        fontFamily = ArcadeFont,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 14.sp,
+                        color = TiltFuseColors.ink,
+                        modifier = Modifier.testTag("$tag.page")
+                    )
+
+                    ArcadePressButton(
+                        onClick = { onPageChange((clampedPage + 1).coerceAtMost(pages - 1)) },
+                        enabled = clampedPage < pages - 1,
+                        cornerRadius = 12.dp,
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = 44.dp, minHeight = 40.dp)
+                            .testTag("$tag.next")
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .defaultMinSize(minWidth = 44.dp, minHeight = 40.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(TiltFuseColors.sky.copy(alpha = if (clampedPage < pages - 1) 1f else 0.45f))
+                        ) {
+                            Icon(
+                                imageVector = ArcadeIcons.ChevronRight,
+                                contentDescription = null,
+                                tint = if (clampedPage < pages - 1) accent else TiltFuseColors.mutedInk.copy(alpha = 0.45f),
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
                 }
             }
         }

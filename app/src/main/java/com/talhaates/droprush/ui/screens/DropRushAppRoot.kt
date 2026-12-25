@@ -12,19 +12,28 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.EaseOut
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,6 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -77,6 +87,8 @@ import com.talhaates.droprush.ui.components.ArcadeIcons
 import com.talhaates.droprush.ui.theme.ArcadeFont
 import com.talhaates.droprush.ui.theme.LocalClickFeedback
 import com.talhaates.droprush.ui.theme.LocalGameLanguage
+import com.talhaates.droprush.ui.theme.LocalLobbyAccent
+import com.talhaates.droprush.ui.theme.LocalLobbyPrimaryPage
 import com.talhaates.droprush.ui.theme.LocalReduceMotion
 import com.talhaates.droprush.ui.theme.TiltFuseColors
 import com.talhaates.droprush.ui.theme.arcadeCard
@@ -86,7 +98,7 @@ import java.time.Instant
 import java.util.Locale
 
 private enum class SettingsDialog { LANGUAGE, ABOUT }
-private enum class ExtraSection { PROFILE, STATS, CLOUD, EVENT, EVENT_RANKING }
+private enum class ExtraSection { PROFILE, STATS, CLOUD }
 
 /**
  * Root Compose orchestrator porting iOS GameRoot.swift 1:1.
@@ -139,7 +151,7 @@ fun DropRushAppRoot(
     var recenterQueued by remember { mutableStateOf(false) }
 
     // Navigation & lifecycle state
-    var introFinished by remember { mutableStateOf(skipLaunchIntro || reduceMotion) }
+    var introFinished by remember { mutableStateOf(skipLaunchIntro) }
     var isForeground by remember { mutableStateOf(true) }
     var showingGame by remember { mutableStateOf(false) }
     var manuallyPaused by remember { mutableStateOf(false) }
@@ -149,6 +161,9 @@ fun DropRushAppRoot(
     var showingSettings by remember { mutableStateOf(false) }
     var showingLeaderboards by remember { mutableStateOf(false) }
     var dailyFriendsModal by remember { mutableStateOf(false) }
+    var showingWeeklyPopup by remember { mutableStateOf(false) }
+    var weeklyPopupRankings by remember { mutableStateOf(false) }
+    var weeklyStartPending by remember { mutableStateOf(false) }
     var section by remember { mutableStateOf<ExtraSection?>(null) }
     var collectionPage by remember { mutableStateOf<CollectionPage?>(null) }
     var dialog by remember { mutableStateOf<SettingsDialog?>(null) }
@@ -189,7 +204,15 @@ fun DropRushAppRoot(
 
     val lobbyVisible = introFinished && !showingGame && !showingTutorial && !showingReminderPrompt
     val primaryLobbyPage = lobbyVisible && !showingSettings && dialog == null &&
-        (section == null || section == ExtraSection.PROFILE || section == ExtraSection.EVENT)
+        (section == null || section == ExtraSection.PROFILE || section == ExtraSection.STATS)
+    val menuAccent = when {
+        showingSettings -> TiltFuseColors.rushBlue
+        showingLeaderboards -> TiltFuseColors.rushOrange
+        section == ExtraSection.PROFILE -> TiltFuseColors.mint
+        collectionPage == CollectionPage.THEMES -> TiltFuseColors.dailyInk
+        collectionPage == CollectionPage.MISSIONS -> TiltFuseColors.rushOrange
+        else -> TiltFuseColors.rushBlue
+    }
 
     val uiBadges = remember(badgeRecord, unlockRecord, collectionProgress, careerSummary) {
         manager.menuUX.uiBadges(collectionProgress, careerSummary)
@@ -266,6 +289,26 @@ fun DropRushAppRoot(
         }
     }
 
+    fun openWeeklyPopup() {
+        if (!manager.menuUX.isUnlocked(MenuFeature.WEEKLY) ||
+            currentTab != DockDestination.PLAY ||
+            showingSettings ||
+            showingGame
+        ) return
+        manager.menuUX.markWeeklySeen()
+        weeklyPopupRankings = false
+        showingWeeklyPopup = true
+    }
+
+    fun closeWeeklyPopup() {
+        showingWeeklyPopup = false
+        weeklyPopupRankings = false
+        if (weeklyStartPending) {
+            weeklyStartPending = false
+            selectMode(GameMode.WEEKLY)
+        }
+    }
+
     fun resumeSavedEndless() {
         val saved = manager.endlessSaveStore.read()
         if (saved == null) {
@@ -302,11 +345,9 @@ fun DropRushAppRoot(
 
     fun switchTab(tab: DockDestination) {
         if (tab == DockDestination.COLLECTION && !manager.menuUX.isUnlocked(MenuFeature.COLLECTION)) return
-        if (tab == DockDestination.CAREER &&
-            !manager.menuUX.isUnlocked(MenuFeature.CAREER) &&
-            !manager.menuUX.isUnlocked(MenuFeature.WEEKLY)
-        ) return
-        val wasWeekly = section == ExtraSection.EVENT || section == ExtraSection.EVENT_RANKING
+        if (tab == DockDestination.CAREER && !manager.menuUX.isUnlocked(MenuFeature.CAREER)) return
+        showingWeeklyPopup = false
+        weeklyPopupRankings = false
         dialog = null
         showingSettings = false
         section = null
@@ -316,22 +357,14 @@ fun DropRushAppRoot(
             DockDestination.PLAY -> Unit
             DockDestination.MISSIONS -> collectionPage = CollectionPage.MISSIONS
             DockDestination.COLLECTION -> collectionPage = CollectionPage.THEMES
-            DockDestination.CAREER -> {
-                section = if ((wasWeekly || !manager.menuUX.isUnlocked(MenuFeature.CAREER)) &&
-                    manager.menuUX.isUnlocked(MenuFeature.WEEKLY)
-                ) {
-                    ExtraSection.EVENT
-                } else {
-                    ExtraSection.PROFILE
-                }
-            }
+            DockDestination.CAREER -> section = ExtraSection.PROFILE
             DockDestination.RANKINGS -> showingLeaderboards = true
         }
     }
 
     fun checkSecondReminderPromptOnMenu() {
         if (showingGame || !isForeground || !introFinished || showingTutorial ||
-            dialog != null || offerReminders
+            dialog != null || offerReminders || showingWeeklyPopup
         ) return
         val stage = ReminderPromptPolicy.stage(
             explained = manager.preferences.remindersExplained,
@@ -370,16 +403,17 @@ fun DropRushAppRoot(
         manager.audio.apply(playback)
     }
 
-    // Launch intro timing & assemble cue
+    // Launch intro timing & assemble cue matching iOS TiltFuseApp.swift (1.37s / 0.24s reduceMotion)
     LaunchedEffect(introFinished, isForeground, reduceMotion) {
         if (introFinished || !isForeground) return@LaunchedEffect
         if (reduceMotion) {
+            delay(240L)
             introFinished = true
             return@LaunchedEffect
         }
         delay(460L)
         if (isForeground) manager.audio.interfaceCue(ArcadeCue.ASSEMBLE)
-        delay(780L)
+        delay(910L)
         introFinished = true
     }
 
@@ -549,7 +583,7 @@ fun DropRushAppRoot(
 
     // Android hardware / gesture back button routing
     val handleBack = dialog != null || showingTutorial || showingReminderPrompt ||
-        dailyFriendsModal || showingSettings || showingLeaderboards ||
+        showingWeeklyPopup || dailyFriendsModal || showingSettings || showingLeaderboards ||
         section != null || collectionPage != null || showingGame
     BackHandler(enabled = handleBack) {
         when {
@@ -565,6 +599,13 @@ fun DropRushAppRoot(
                 manager.preferences.tutorialSeen = true
                 showingTutorial = false
                 pendingMode = null
+            }
+            showingWeeklyPopup -> {
+                if (weeklyPopupRankings) {
+                    weeklyPopupRankings = false
+                } else {
+                    closeWeeklyPopup()
+                }
             }
             dailyFriendsModal -> dailyFriendsModal = false
             showingGame -> {
@@ -582,7 +623,6 @@ fun DropRushAppRoot(
             showingSettings -> showingSettings = false
             showingLeaderboards -> showingLeaderboards = false
             section == ExtraSection.STATS || section == ExtraSection.CLOUD -> section = ExtraSection.PROFILE
-            section == ExtraSection.EVENT_RANKING -> section = ExtraSection.EVENT
             section != null -> section = null
             collectionPage != null -> collectionPage = null
         }
@@ -597,13 +637,16 @@ fun DropRushAppRoot(
         LocalGameLanguage provides language,
         LocalReduceMotion provides reduceMotion,
         LocalClickFeedback provides { manager.audio.playMenuTap() },
+        LocalLobbyPrimaryPage provides primaryLobbyPage,
+        LocalLobbyAccent provides menuAccent,
         LocalLayoutDirection provides layoutDirection
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             // Persistent pastel sky behind lobby screens (bleeds into status/nav bars)
             if (!showingGame) {
                 ArcadeSky(
-                    active = introFinished && dialog == null && !showingTutorial && !showingReminderPrompt,
+                    active = introFinished && dialog == null && !showingTutorial &&
+                        !showingReminderPrompt && !showingWeeklyPopup,
                     intervalSeconds = renderBudget.backdropInterval
                 )
             }
@@ -614,19 +657,6 @@ fun DropRushAppRoot(
                     .fillMaxSize()
                     .safeDrawingPadding()
             ) {
-                if (primaryLobbyPage) {
-                    LobbyTopBar(
-                        starBalance = collectionProgress.balance,
-                        collectionUnlocked = uiUnlocks.collectionUnlocked,
-                        collectionBadge = uiBadges.collection,
-                        onOpenCollection = {
-                            if (collectionPage != CollectionPage.THEMES) {
-                                switchTab(DockDestination.COLLECTION)
-                            }
-                        },
-                        onOpenSettings = { showingSettings = true }
-                    )
-                }
 
                 Box(
                     modifier = Modifier
@@ -809,18 +839,13 @@ fun DropRushAppRoot(
                                         syncState = careerSync,
                                         hubTabs = {
                                             ProgressHubTabs(
-                                                weeklySelected = false,
-                                                careerUnlocked = uiUnlocks.careerUnlocked,
-                                                weeklyUnlocked = uiUnlocks.weeklyUnlocked,
+                                                statisticsSelected = false,
                                                 careerBadge = uiBadges.career || uiBadges.careerNew,
-                                                weeklyBadge = uiBadges.weekly || uiBadges.weeklyNew,
                                                 onSelectCareer = { section = ExtraSection.PROFILE },
-                                                onSelectWeekly = {
-                                                    if (uiUnlocks.weeklyUnlocked) section = ExtraSection.EVENT
-                                                }
+                                                onSelectStats = { section = ExtraSection.STATS }
                                             )
                                         },
-                                        onOpenStats = { section = ExtraSection.STATS },
+                                        onOpenSettings = { showingSettings = true },
                                         onOpenCloud = { section = ExtraSection.CLOUD },
                                         onRetrySync = { manager.career.retry() },
                                         onClose = { section = null }
@@ -830,7 +855,15 @@ fun DropRushAppRoot(
                                     LocalStatsScreen(
                                         stats = localStats,
                                         onAppearVisit = { manager.localStats.visit() },
-                                        onClose = { section = ExtraSection.PROFILE }
+                                        onClose = { section = ExtraSection.PROFILE },
+                                        hubTabs = {
+                                            ProgressHubTabs(
+                                                statisticsSelected = true,
+                                                careerBadge = uiBadges.career || uiBadges.careerNew,
+                                                onSelectCareer = { section = ExtraSection.PROFILE },
+                                                onSelectStats = { section = ExtraSection.STATS }
+                                            )
+                                        }
                                     )
                                 }
                                 ExtraSection.CLOUD -> {
@@ -841,52 +874,6 @@ fun DropRushAppRoot(
                                         onToggleEnabled = { manager.cloud.setEnabled(it) },
                                         onSyncNow = { manager.cloud.refresh() },
                                         onClose = { section = ExtraSection.PROFILE }
-                                    )
-                                }
-                                ExtraSection.EVENT -> {
-                                    LaunchedEffect(Unit) {
-                                        manager.menuUX.markWeeklySeen()
-                                    }
-                                    WeeklyScreen(
-                                        collection = collectionProgress,
-                                        weeklyBestProvider = { w ->
-                                            manager.preferences.bestScore(GameMode.WEEKLY, week = w)
-                                        },
-                                        hubTabs = {
-                                            ProgressHubTabs(
-                                                weeklySelected = true,
-                                                careerUnlocked = uiUnlocks.careerUnlocked,
-                                                weeklyUnlocked = uiUnlocks.weeklyUnlocked,
-                                                careerBadge = uiBadges.career || uiBadges.careerNew,
-                                                weeklyBadge = uiBadges.weekly || uiBadges.weeklyNew,
-                                                onSelectCareer = {
-                                                    if (uiUnlocks.careerUnlocked) section = ExtraSection.PROFILE
-                                                },
-                                                onSelectWeekly = { section = ExtraSection.EVENT }
-                                            )
-                                        },
-                                        onStart = {
-                                            section = null
-                                            selectMode(GameMode.WEEKLY)
-                                        },
-                                        onOpenRankings = { section = ExtraSection.EVENT_RANKING },
-                                        onClose = { section = null }
-                                    )
-                                }
-                                ExtraSection.EVENT_RANKING -> {
-                                    LeaderboardScreen(
-                                        connection = pgConnection,
-                                        playerID = pgPlayerID,
-                                        pendingCount = pgPendingCount,
-                                        initialMode = GameMode.WEEKLY,
-                                        backTitleKey = GameText.BACK,
-                                        localBestProvider = { m, d, w ->
-                                            manager.preferences.bestScore(m, day = d, week = w)
-                                        },
-                                        onConnect = { manager.playGames.connect() },
-                                        onRefresh = { manager.playGames.refresh() },
-                                        onLoadRankings = { m, s, y -> manager.playGames.rankings(m, s, y) },
-                                        onClose = { section = ExtraSection.EVENT }
                                     )
                                 }
                             }
@@ -912,13 +899,17 @@ fun DropRushAppRoot(
 
                         else -> {
                             MainMenuScreen(
-                                introFinished = introFinished,
+                                introFinished = true,
                                 hasSavedEndless = savedEndless != null,
                                 records = modeRecords,
                                 pendingAnnouncement = pendingAnnouncement,
                                 onDismissAnnouncement = { kind -> manager.menuUX.dismissAnnouncement(kind) },
                                 onStartMode = { selectMode(it) },
-                                onResumeEndless = { resumeSavedEndless() }
+                                onResumeEndless = { resumeSavedEndless() },
+                                weeklyUnlocked = uiUnlocks.weeklyUnlocked,
+                                weeklyBadge = uiBadges.weekly || uiBadges.weeklyNew,
+                                onOpenWeekly = { openWeeklyPopup() },
+                                onOpenSettings = { showingSettings = true }
                             )
                         }
                     }
@@ -934,8 +925,80 @@ fun DropRushAppRoot(
                 }
             }
 
-            // Full-screen modal dialogs & overlays (Language, About, Tutorial, Friends Modal, Reminders)
+            // Full-screen modal dialogs & overlays (Weekly Popup, Language, About, Tutorial, Friends Modal, Reminders)
             when {
+                showingWeeklyPopup -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.34f))
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) { closeWeeklyPopup() }
+                    ) {
+                        CompositionLocalProvider(
+                            LocalLobbyPrimaryPage provides false,
+                            LocalLobbyAccent provides TiltFuseColors.rushOrange
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                                    .fillMaxHeight(0.92f)
+                                    .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                                    .background(TiltFuseColors.sky)
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null
+                                    ) { /* consume sheet tap */ }
+                                    .safeDrawingPadding()
+                                    .testTag("weekly.popup")
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .padding(top = 10.dp, bottom = 4.dp)
+                                        .width(42.dp)
+                                        .height(5.dp)
+                                        .clip(CircleShape)
+                                        .background(TiltFuseColors.rim.copy(alpha = 0.85f))
+                                )
+                                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                                    if (weeklyPopupRankings) {
+                                        LeaderboardScreen(
+                                            connection = pgConnection,
+                                            playerID = pgPlayerID,
+                                            pendingCount = pgPendingCount,
+                                            initialMode = GameMode.WEEKLY,
+                                            backTitleKey = GameText.BACK,
+                                            localBestProvider = { m, d, w ->
+                                                manager.preferences.bestScore(m, day = d, week = w)
+                                            },
+                                            onConnect = { manager.playGames.connect() },
+                                            onRefresh = { manager.playGames.refresh() },
+                                            onLoadRankings = { m, s, y -> manager.playGames.rankings(m, s, y) },
+                                            onClose = { weeklyPopupRankings = false }
+                                        )
+                                    } else {
+                                        WeeklyScreen(
+                                            collection = collectionProgress,
+                                            weeklyBestProvider = { w ->
+                                                manager.preferences.bestScore(GameMode.WEEKLY, week = w)
+                                            },
+                                            onStart = {
+                                                weeklyStartPending = true
+                                                closeWeeklyPopup()
+                                            },
+                                            onOpenRankings = { weeklyPopupRankings = true },
+                                            onClose = { closeWeeklyPopup() }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 dialog == SettingsDialog.LANGUAGE -> {
                     Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
                         LanguageDialogScreen(
@@ -1033,6 +1096,20 @@ fun DropRushAppRoot(
                 arrival?.let { reward ->
                     ArrivalNoticeBanner(reward = reward)
                 }
+            }
+
+            // Edge-to-edge iOS Launch Animation overlay (LaunchSky + Wordmark + Spring IntroBlocks)
+            AnimatedVisibility(
+                visible = !introFinished,
+                exit = fadeOut(
+                    animationSpec = tween(
+                        durationMillis = if (reduceMotion) 160 else 250,
+                        easing = EaseOut
+                    )
+                ),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                LaunchIntroOverlay()
             }
         }
     }

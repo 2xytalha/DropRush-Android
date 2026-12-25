@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,15 +56,19 @@ import com.talhaates.droprush.core.CareerCopy
 import com.talhaates.droprush.core.GameLanguage
 import com.talhaates.droprush.core.GameMode
 import com.talhaates.droprush.core.GameText
+import com.talhaates.droprush.core.WeeklyChallenge
 import com.talhaates.droprush.core.WeeklyCopy
+import com.talhaates.droprush.core.title
 import com.talhaates.droprush.core.titleKey
 import com.talhaates.droprush.ui.components.ArcadeIcons
 import com.talhaates.droprush.ui.theme.ArcadeFont
 import com.talhaates.droprush.ui.theme.ArcadePressButton
 import com.talhaates.droprush.ui.theme.LocalGameLanguage
+import com.talhaates.droprush.ui.theme.MenuBadgeDot
 import com.talhaates.droprush.ui.theme.TiltFuseColors
 import com.talhaates.droprush.ui.theme.arcadeCard
 import com.talhaates.droprush.ui.theme.arcadeGloss
+import java.time.Instant
 
 data class ModeRecordsUi(
     val endlessBest: Long = 0L,
@@ -87,47 +93,51 @@ fun MainMenuScreen(
     onDismissAnnouncement: (UnlockAnnouncementKind) -> Unit,
     onStartMode: (GameMode) -> Unit,
     onResumeEndless: () -> Unit,
+    weeklyUnlocked: Boolean = false,
+    weeklyBadge: Boolean = false,
+    onOpenWeekly: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val language = LocalGameLanguage.current
     val fontScale = LocalDensity.current.fontScale
     val isLargeFont = fontScale >= 1.45f
     var endlessExpanded by remember { mutableStateOf(false) }
 
     if (!introFinished) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = modifier
-                .fillMaxSize()
-                .background(TiltFuseColors.launchSky)
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(26.dp)
-            ) {
-                DropRushWordmark(
-                    modifier = Modifier
-                        .widthIn(max = 290.dp)
-                        .height(170.dp)
-                )
-                IntroBlocks()
-            }
-        }
+        LaunchIntroOverlay(modifier = modifier)
         return
+    }
+
+    val scrollState = rememberScrollState()
+    LaunchedEffect(endlessExpanded) {
+        if (endlessExpanded) {
+            scrollState.animateScrollTo(scrollState.maxValue)
+        }
     }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val wide = maxWidth > maxHeight * 1.25f && maxWidth > 610.dp && !isLargeFont
-        val availWidth = maxWidth * (if (wide) 0.49f else 0.96f)
-        val heightBound = maxHeight * (if (wide) 0.92f else 0.66f)
-        val side = minOf(availWidth, maxOf(minOf(availWidth, 305.dp), heightBound), 540.dp)
+        // Restore original artwork proportions. Only an expanded saved game gets
+        // a small viewport-dependent height adjustment (matching iOS ffbabbe).
+        val availWidth = maxWidth * (if (wide) 0.49f else 0.98f)
+        val originalSide = minOf(
+            availWidth,
+            maxOf(minOf(availWidth, 305.dp), maxHeight * (if (wide) 0.94f else 0.68f)),
+            570.dp
+        )
+        val optionsVisible = hasSavedEndless && endlessExpanded && !isLargeFont
+        val expandedFit = maxOf(
+            minOf(availWidth, 270.dp),
+            (maxHeight - 62.dp) / (if (wide) 1.0f else 1.47f)
+        )
+        val side = if (optionsVisible) minOf(originalSide, expandedFit) else originalSide
 
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(bottom = 8.dp)
         ) {
             Column(
@@ -152,8 +162,8 @@ fun MainMenuScreen(
                     ) {
                         DropRushWordmark(
                             modifier = Modifier
-                                .width(side * 0.92f)
-                                .height(side * 0.46f)
+                                .width(side * 0.96f)
+                                .height(side * 0.47f)
                         )
                         ModeStackSelector(
                             side = side,
@@ -161,17 +171,21 @@ fun MainMenuScreen(
                             records = records,
                             hasSavedEndless = hasSavedEndless,
                             endlessExpanded = endlessExpanded,
+                            weeklyUnlocked = weeklyUnlocked,
+                            weeklyBadge = weeklyBadge,
                             onToggleEndless = { endlessExpanded = !endlessExpanded },
                             onStartMode = onStartMode,
                             onResumeEndless = onResumeEndless,
+                            onOpenWeekly = onOpenWeekly,
+                            onOpenSettings = onOpenSettings,
                             modifier = Modifier.width(side)
                         )
                     }
                 } else {
                     DropRushWordmark(
                         modifier = Modifier
-                            .width(side * 0.94f)
-                            .height(side * 0.44f)
+                            .width(side * 0.96f)
+                            .height(side * 0.47f)
                     )
                     ModeStackSelector(
                         side = side,
@@ -179,9 +193,13 @@ fun MainMenuScreen(
                         records = records,
                         hasSavedEndless = hasSavedEndless,
                         endlessExpanded = endlessExpanded,
+                        weeklyUnlocked = weeklyUnlocked,
+                        weeklyBadge = weeklyBadge,
                         onToggleEndless = { endlessExpanded = !endlessExpanded },
                         onStartMode = onStartMode,
                         onResumeEndless = onResumeEndless,
+                        onOpenWeekly = onOpenWeekly,
+                        onOpenSettings = onOpenSettings,
                         modifier = if (isLargeFont) Modifier.fillMaxWidth() else Modifier.width(side)
                     )
                 }
@@ -294,23 +312,33 @@ private fun ModeStackSelector(
     records: ModeRecordsUi,
     hasSavedEndless: Boolean,
     endlessExpanded: Boolean,
+    weeklyUnlocked: Boolean,
+    weeklyBadge: Boolean,
     onToggleEndless: () -> Unit,
     onStartMode: (GameMode) -> Unit,
     onResumeEndless: () -> Unit,
+    onOpenWeekly: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val language = LocalGameLanguage.current
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
         modifier = modifier
     ) {
         if (isLargeFont) {
+            HomeUtilitiesBar(
+                weeklyUnlocked = weeklyUnlocked,
+                weeklyBadge = weeklyBadge,
+                onOpenSettings = onOpenSettings,
+                onOpenWeekly = onOpenWeekly
+            )
             Column(
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = 14.dp)
             ) {
                 ArcadeModeButton(
                     mode = GameMode.BLITZ,
@@ -384,6 +412,14 @@ private fun ModeStackSelector(
                     onClick = { if (hasSavedEndless) onToggleEndless() else onStartMode(GameMode.ENDLESS) },
                     modifier = Modifier.offset(x = 0.dp, y = side * 0.208f)
                 )
+                // Top-left Settings + Top-right Weekly Event reminder buttons
+                HomeUtilitiesBar(
+                    weeklyUnlocked = weeklyUnlocked,
+                    weeklyBadge = weeklyBadge,
+                    onOpenSettings = onOpenSettings,
+                    onOpenWeekly = onOpenWeekly,
+                    modifier = Modifier.align(Alignment.TopCenter)
+                )
             }
         }
 
@@ -393,7 +429,7 @@ private fun ModeStackSelector(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
-                    .padding(bottom = 8.dp)
+                    .padding(bottom = 4.dp)
             ) {
                 SaveDrawerAction(
                     title = language(GameText.RESUME),
@@ -411,6 +447,86 @@ private fun ModeStackSelector(
                         .weight(1f)
                         .testTag("home.endless.new")
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeUtilitiesBar(
+    weeklyUnlocked: Boolean,
+    weeklyBadge: Boolean,
+    onOpenSettings: () -> Unit,
+    onOpenWeekly: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val language = LocalGameLanguage.current
+    val challenge = remember { WeeklyChallenge(Instant.now()) }
+    Row(
+        verticalAlignment = Alignment.Top,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .padding(top = 4.dp)
+    ) {
+        ArcadePressButton(
+            onClick = onOpenSettings,
+            cornerRadius = 15.dp,
+            contentDescriptionText = language(GameText.SETTINGS),
+            modifier = Modifier.testTag("home.settings")
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(44.dp)
+                    .arcadeCard(15.dp, fill = TiltFuseColors.sky, accent = TiltFuseColors.electric)
+            ) {
+                Icon(
+                    imageVector = ArcadeIcons.Settings,
+                    contentDescription = null,
+                    tint = TiltFuseColors.rushBlue,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.weight(1f))
+
+        if (weeklyUnlocked) {
+            ArcadePressButton(
+                onClick = onOpenWeekly,
+                cornerRadius = 15.dp,
+                contentDescriptionText = "${WeeklyCopy.TITLE.text(language)} ${challenge.event.title(language)}",
+                modifier = Modifier.testTag("home.weekly.reminder")
+            ) {
+                Box {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = 58.dp, minHeight = 52.dp)
+                            .background(TiltFuseColors.goldRamp, RoundedCornerShape(15.dp))
+                            .arcadeGloss(15.dp)
+                            .padding(horizontal = 8.dp, vertical = 5.dp)
+                    ) {
+                        Icon(
+                            imageVector = ArcadeIcons.Trophy,
+                            contentDescription = null,
+                            tint = TiltFuseColors.rushOrange,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Text(
+                            text = WeeklyCopy.SHORT.text(language),
+                            color = TiltFuseColors.ink,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Black,
+                            fontFamily = ArcadeFont,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    MenuBadgeDot(visible = weeklyBadge)
+                }
             }
         }
     }
@@ -549,7 +665,7 @@ private fun ArcadeModeButton(
                     fontWeight = FontWeight.Black,
                     fontFamily = ArcadeFont,
                     modifier = Modifier
-                        .background(Color.Black.copy(alpha = 0.42f), RoundedCornerShape(50))
+                        .background(TiltFuseColors.blitzMenu, RoundedCornerShape(50))
                         .padding(horizontal = 10.dp, vertical = 1.dp)
                 )
             }
@@ -558,7 +674,7 @@ private fun ArcadeModeButton(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                     modifier = Modifier
-                        .background(TiltFuseColors.ink.copy(alpha = 0.68f), RoundedCornerShape(50))
+                        .background(ramp, RoundedCornerShape(50))
                         .padding(horizontal = 7.dp, vertical = 2.dp)
                 ) {
                     if (hasSave) {

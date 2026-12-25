@@ -117,13 +117,13 @@ fun CollectionScreen(
             RushHeader(
                 title = language(if (page == CollectionPage.MISSIONS) GameText.DAILY_MISSIONS else GameText.BLOCK_THEMES),
                 icon = if (page == CollectionPage.MISSIONS) ArcadeIcons.Checklist else ArcadeIcons.GridBlocks,
-                accent = TiltFuseColors.rushBlue
+                accent = if (page == CollectionPage.MISSIONS) TiltFuseColors.rushOrange else TiltFuseColors.dailyInk
             )
 
             WalletBanner(
+                page = page,
                 balance = progress.balance,
-                lifetimeStars = progress.stars,
-                stacked = isLargeFont
+                lifetimeStars = progress.stars
             )
 
             if (page == CollectionPage.MISSIONS) {
@@ -227,98 +227,47 @@ fun CollectionScreen(
 
 @Composable
 private fun WalletBanner(
+    page: CollectionPage,
     balance: Int,
-    lifetimeStars: Int,
-    stacked: Boolean
+    lifetimeStars: Int
 ) {
     val language = LocalGameLanguage.current
-    val content: @Composable () -> Unit = {
-        StarStatCell(
-            title = CollectionCopy.BALANCE.text(language),
-            amount = balance,
-            color = TiltFuseColors.rushOrange,
-            modifier = if (stacked) Modifier.fillMaxWidth() else Modifier
-        )
-        StarStatCell(
-            title = CollectionCopy.LIFETIME.text(language),
-            amount = lifetimeStars,
-            color = TiltFuseColors.ink,
-            modifier = if (stacked) Modifier.fillMaxWidth() else Modifier
-        )
-    }
+    val isMissions = page == CollectionPage.MISSIONS
+    val title = (if (isMissions) CollectionCopy.LIFETIME else CollectionCopy.BALANCE).text(language)
+    val amount = if (isMissions) lifetimeStars else balance
+    val tag = if (isMissions) "missions.lifetimeStars" else "collection.balance"
 
-    if (stacked) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .arcadeCard(21.dp, fill = TiltFuseColors.cream, accent = TiltFuseColors.gold)
-                .padding(12.dp)
-        ) { content() }
-    } else {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .arcadeCard(21.dp, fill = TiltFuseColors.cream, accent = TiltFuseColors.gold)
-                .padding(12.dp)
-        ) {
-            StarStatCell(
-                title = CollectionCopy.BALANCE.text(language),
-                amount = balance,
-                color = TiltFuseColors.rushOrange,
-                modifier = Modifier.weight(1f)
-            )
-            StarStatCell(
-                title = CollectionCopy.LIFETIME.text(language),
-                amount = lifetimeStars,
-                color = TiltFuseColors.ink,
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-}
-
-@Composable
-private fun StarStatCell(
-    title: String,
-    amount: Int,
-    color: Color,
-    modifier: Modifier = Modifier
-) {
-    val language = LocalGameLanguage.current
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp),
-        modifier = modifier
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .arcadeCard(17.dp, fill = TiltFuseColors.cream, accent = TiltFuseColors.gold)
+            .padding(horizontal = 14.dp, vertical = 9.dp)
+            .testTag(tag)
     ) {
+        Icon(
+            imageVector = ArcadeIcons.Star,
+            contentDescription = null,
+            tint = TiltFuseColors.rushOrange,
+            modifier = Modifier.size(18.dp)
+        )
         Text(
             text = title,
             fontFamily = ArcadeFont,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            fontSize = 14.sp,
             color = TiltFuseColors.mutedInk,
-            textAlign = TextAlign.Center
+            modifier = Modifier.weight(1f)
         )
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            Icon(
-                imageVector = ArcadeIcons.Star,
-                contentDescription = null,
-                tint = color,
-                modifier = Modifier.size(18.dp)
-            )
-            Text(
-                text = language.number(amount.toLong()),
-                fontFamily = ArcadeFont,
-                fontWeight = FontWeight.Black,
-                fontSize = 20.sp,
-                color = color,
-                maxLines = 1
-            )
-        }
+        Text(
+            text = language.number(amount.toLong()),
+            fontFamily = ArcadeFont,
+            fontWeight = FontWeight.Black,
+            fontSize = 20.sp,
+            color = TiltFuseColors.ink,
+            maxLines = 1
+        )
     }
 }
 

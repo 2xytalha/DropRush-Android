@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -47,6 +48,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -65,7 +67,7 @@ import com.talhaates.droprush.core.BlockTheme
 import com.talhaates.droprush.core.CareerCopy
 import com.talhaates.droprush.core.GameLanguage
 import com.talhaates.droprush.core.GameText
-import com.talhaates.droprush.core.WeeklyCopy
+import com.talhaates.droprush.core.LocalStatsCopy
 import com.talhaates.droprush.ui.components.ArcadeIcons
 import com.talhaates.droprush.ui.theme.ArcadeFont
 import com.talhaates.droprush.ui.theme.ArcadePressButton
@@ -244,7 +246,50 @@ fun ArcadeSky(
 }
 
 /**
- * 3-block spring launch intro assembly matching TiltFuseApp.swift IntroBlocks.
+ * Full-screen iOS launch animation overlay matching TiltFuseApp.swift + RushVisuals.swift:
+ * edge-to-edge LaunchSky (#BBEFFF) with upright DropRushWordmark and 3 spring-assembling blocks.
+ */
+@Composable
+fun LaunchIntroOverlay(modifier: Modifier = Modifier) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .fillMaxSize()
+            .background(TiltFuseColors.launchSky)
+            .pointerInput(Unit) {
+                // Consume all touches while the launch intro plays
+                awaitPointerEventScope {
+                    while (true) {
+                        awaitPointerEvent()
+                    }
+                }
+            }
+            .testTag("launch.intro")
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(26.dp),
+            modifier = Modifier
+                .safeDrawingPadding()
+                .padding(horizontal = 24.dp)
+        ) {
+            Image(
+                painter = painterResource(R.drawable.drop_rush_wordmark),
+                contentDescription = "DropRush!",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .widthIn(max = 290.dp)
+                    .height(180.dp)
+            )
+            IntroBlocks()
+        }
+    }
+}
+
+/**
+ * 3-block spring launch intro assembly matching TiltFuseApp.swift IntroBlocks 1:1:
+ * Honey (-32, 26, delay 0ms), Coral (+32, 26, delay 120ms), Blue (0, -38, delay 260ms)
+ * using perceptual spring(duration = 0.82s, bounce = 0.25 -> dampingRatio 0.75, stiffness 58.7).
  */
 @Composable
 fun IntroBlocks(modifier: Modifier = Modifier) {
@@ -253,13 +298,16 @@ fun IntroBlocks(modifier: Modifier = Modifier) {
     var step1 by remember { mutableStateOf(reduceMotion) }
     var step2 by remember { mutableStateOf(reduceMotion) }
 
-    LaunchedEffect(Unit) {
-        if (!reduceMotion) {
-            delay(40)
+    LaunchedEffect(reduceMotion) {
+        if (reduceMotion) {
             step0 = true
-            delay(120)
             step1 = true
-            delay(140)
+            step2 = true
+        } else {
+            step0 = true
+            delay(120L)
+            step1 = true
+            delay(140L) // cumulative 260ms matching iOS delay: 0.26
             step2 = true
         }
     }
@@ -277,9 +325,13 @@ fun IntroBlocks(modifier: Modifier = Modifier) {
 @Composable
 private fun IntroBlockTile(color: BlockColor, targetX: Dp, targetY: Dp, ready: Boolean) {
     val reduceMotion = LocalReduceMotion.current
+    val springSpec = remember {
+        // Exact equivalent of SwiftUI .spring(duration: 0.82, bounce: 0.25)
+        spring<Float>(dampingRatio = 0.75f, stiffness = 58.7f)
+    }
     val progress by animateFloatAsState(
         targetValue = if (ready || reduceMotion) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessLow),
+        animationSpec = springSpec,
         label = "introTile"
     )
     val ox = targetX * (4f - 3f * progress)
@@ -294,88 +346,6 @@ private fun IntroBlockTile(color: BlockColor, targetX: Dp, targetY: Dp, ready: B
             .rotate(rot)
             .alpha(progress.coerceIn(0f, 1f))
     )
-}
-
-/**
- * Persistent top lobby bar with star balance pill + blue settings button.
- */
-@Composable
-fun LobbyTopBar(
-    starBalance: Int,
-    collectionUnlocked: Boolean,
-    collectionBadge: Boolean,
-    onOpenCollection: () -> Unit,
-    onOpenSettings: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val language = LocalGameLanguage.current
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier
-            .widthIn(max = 810.dp)
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-    ) {
-        Spacer(modifier = Modifier.weight(1f))
-        if (collectionUnlocked) {
-            ArcadePressButton(
-                onClick = onOpenCollection,
-                cornerRadius = 16.dp,
-                contentDescriptionText = "${language(GameText.BLOCK_THEMES)} ${language.number(starBalance.toLong())}",
-                modifier = Modifier.testTag("home.wallet")
-            ) {
-                Box {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier
-                            .defaultMinSize(minHeight = 48.dp)
-                            .arcadeCard(16.dp, fill = TiltFuseColors.cream, accent = TiltFuseColors.electric)
-                            .padding(horizontal = 12.dp)
-                    ) {
-                        Icon(
-                            imageVector = ArcadeIcons.Star,
-                            contentDescription = null,
-                            tint = TiltFuseColors.gold,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(
-                            text = language.number(starBalance.toLong()),
-                            color = TiltFuseColors.ink,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Black,
-                            fontFamily = ArcadeFont,
-                            maxLines = 1
-                        )
-                    }
-                    MenuBadgeDot(visible = collectionBadge)
-                }
-            }
-        }
-        ArcadePressButton(
-            onClick = onOpenSettings,
-            cornerRadius = 16.dp,
-            contentDescriptionText = language(GameText.SETTINGS),
-            modifier = Modifier.testTag("home.settings")
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(48.dp)
-                    .shadow(3.dp, RoundedCornerShape(16.dp), ambientColor = TiltFuseColors.rushBlue, spotColor = TiltFuseColors.rushBlue)
-                    .background(TiltFuseColors.endlessMenu, RoundedCornerShape(16.dp))
-                    .arcadeGloss(16.dp)
-            ) {
-                Icon(
-                    imageVector = ArcadeIcons.Settings,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-        }
-    }
 }
 
 /**
@@ -432,13 +402,13 @@ fun LobbyDock(
                 val isActive = item == selected
                 val isEnabled = when (item) {
                     DockDestination.COLLECTION -> unlocks.collectionUnlocked
-                    DockDestination.CAREER -> unlocks.careerUnlocked || unlocks.weeklyUnlocked
+                    DockDestination.CAREER -> unlocks.careerUnlocked
                     else -> true
                 }
                 val hasBadge = when (item) {
                     DockDestination.COLLECTION -> badges.collection || badges.collectionNew
                     DockDestination.MISSIONS -> badges.missions
-                    DockDestination.CAREER -> badges.career || badges.weekly || badges.careerNew || badges.weeklyNew
+                    DockDestination.CAREER -> badges.career || badges.careerNew
                     else -> false
                 }
                 val tint = when (item) {
@@ -546,47 +516,72 @@ fun LobbyDock(
 }
 
 /**
- * Switcher pill inside the Career / Weekly progression tab.
+ * Career and local statistics share the fifth permanent bottom slot.
  */
 @Composable
 fun ProgressHubTabs(
-    weeklySelected: Boolean,
-    careerUnlocked: Boolean,
-    weeklyUnlocked: Boolean,
+    statisticsSelected: Boolean,
     careerBadge: Boolean,
-    weeklyBadge: Boolean,
     onSelectCareer: () -> Unit,
-    onSelectWeekly: () -> Unit,
+    onSelectStats: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val language = LocalGameLanguage.current
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .arcadeCard(24.dp, fill = TiltFuseColors.cream, accent = TiltFuseColors.electric)
-            .padding(5.dp)
-    ) {
-        HubTabButton(
-            title = CareerCopy.CAREER.text(language),
-            active = !weeklySelected,
-            badge = careerBadge,
-            enabled = careerUnlocked,
-            onClick = onSelectCareer,
-            modifier = Modifier
-                .weight(1f)
-                .testTag("hub.career")
-        )
-        HubTabButton(
-            title = WeeklyCopy.SHORT.text(language),
-            active = weeklySelected,
-            badge = weeklyBadge,
-            enabled = weeklyUnlocked,
-            onClick = onSelectWeekly,
-            modifier = Modifier
-                .weight(1f)
-                .testTag("home.weekly")
-        )
+    val isLargeFont = LocalDensity.current.fontScale >= 1.45f
+    val containerMod = modifier
+        .fillMaxWidth()
+        .arcadeCard(24.dp, fill = TiltFuseColors.cream, accent = TiltFuseColors.electric)
+        .padding(5.dp)
+
+    if (isLargeFont) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = containerMod) {
+            HubTabButton(
+                title = CareerCopy.CAREER.text(language),
+                active = !statisticsSelected,
+                badge = careerBadge,
+                enabled = true,
+                onClick = onSelectCareer,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("hub.career")
+            )
+            HubTabButton(
+                title = LocalStatsCopy.TITLE.text(language),
+                active = statisticsSelected,
+                badge = false,
+                enabled = true,
+                onClick = onSelectStats,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("hub.stats")
+            )
+        }
+    } else {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            modifier = containerMod
+        ) {
+            HubTabButton(
+                title = CareerCopy.CAREER.text(language),
+                active = !statisticsSelected,
+                badge = careerBadge,
+                enabled = true,
+                onClick = onSelectCareer,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("hub.career")
+            )
+            HubTabButton(
+                title = LocalStatsCopy.TITLE.text(language),
+                active = statisticsSelected,
+                badge = false,
+                enabled = true,
+                onClick = onSelectStats,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("hub.stats")
+            )
+        }
     }
 }
 

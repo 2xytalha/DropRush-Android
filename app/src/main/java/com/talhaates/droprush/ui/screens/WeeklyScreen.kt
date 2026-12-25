@@ -63,7 +63,6 @@ import java.util.Locale
 fun WeeklyScreen(
     collection: CollectionProgress,
     weeklyBestProvider: (WeeklyChallenge) -> Long,
-    hubTabs: @Composable () -> Unit,
     onStart: () -> Unit,
     onOpenRankings: () -> Unit,
     onClose: () -> Unit,
@@ -83,7 +82,8 @@ fun WeeklyScreen(
     val secondsLeft = challenge.secondsRemaining(now)
 
     RushPage(
-        backTitle = language(GameText.HOME),
+        backTitle = language(GameText.CLOSE),
+        backIcon = ArcadeIcons.Close,
         onBack = onClose,
         modifier = modifier
     ) {
@@ -97,7 +97,6 @@ fun WeeklyScreen(
                 accent = TiltFuseColors.rushOrange,
                 subtitle = WeeklyCopy.TITLE.text(language)
             )
-            hubTabs()
 
             // Purple gradient hero rules + countdown card
             Column(

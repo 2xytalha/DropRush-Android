@@ -1,7 +1,7 @@
 # DropRush! — iOS ↔ Android Feature Parity Matrix
 
 - **Reference iOS Repository:** `https://github.com/2xytalha/TiltFuse` (`main`)
-- **Reference iOS Commit:** `01c7cc9306794d7a846ba643eeb29f8420e0fb71` (*Refine arcade lobby with a five-tab golden play dock*, v1.4.1 / Build 48)
+- **Reference iOS Commit:** `ffbabbeb76f812ec5cffafdce4f985d8defabb5b` (*Restore lobby proportions and compact career navigation* + `8fb9d60` *Streamline arcade menus, scope star totals and add weekly event popup*, v1.4.1 / Build 48)
 - **Android Repository:** `https://github.com/2xytalha/DropRush-Android` (`com.talhaates.droprush`, minSdk 26 / targetSdk 35, v1.4.1 / versionCode 48)
 
 ## 1. Core Gameplay & Physics Parity
@@ -36,7 +36,8 @@
 |---|---|---|---|
 | Brand Assets | `AppIcon.png`, `DropRushWordmark.png`, `ModeStack.png`, `Dock*.png` | Imported & optimized (lossless WebP + adaptive icon mipmaps) | **Completed** |
 | Procedural Cosmetics | 12 Block themes, 8 Trails, 7 Bursts, 7 Fields (`ArcadeTextures`, `CosmeticArt`) | Android `Canvas`/`Bitmap` procedural rasterizer (`ArcadeTextures`, `CosmeticArt`) with flipped bottom-up CoreGraphics coordinates & cache | **Completed** |
-| Lobby & Navigation | `ArcadeSky`, `LobbyTopBar`, 5-tab `LobbyDock` with golden Play tab, tilted `ModeStack`, `ProgressHubTabs` | Jetpack Compose exact layout & WCAG-verified palette (`TiltFuseColors`) | **Completed** |
+| Lobby & Navigation | `ArcadeSky`, 5-tab `LobbyDock` with golden Play tab, tilted `ModeStack` with overlaid Settings & unlocked Weekly Event popup trigger, light translucent `RushHeader`/`MenuAction` pills, `ProgressHubTabs` (Career ↔ Local Stats), Weekly Event modal sheet | Jetpack Compose exact layout, `LocalLobbyPrimaryPage`/`LocalLobbyAccent`, WCAG-verified palette (`TiltFuseColors`) & translucent surfaces | **Completed** |
+| Launch Animation | `LaunchRoot` (`LaunchSky` `#BBEFFF`, upright `DropRushWordmark`, 3 spring-assembling `IntroBlocks`, `ASSEMBLE` cue at `460ms`, `1.37s` / `0.24s` reduceMotion, `0.25s` / `0.16s` fade-out) | `LaunchIntroOverlay` with exact timings & perceptual spring (`dampingRatio=0.75, stiffness=58.7`) + Android 12+ `values-v31/themes.xml` zero-flash handoff | **Completed** |
 | Game View & Performance | `SpriteView` (60/120 Hz, `RenderBudget`) | Choreographer-driven `GameBoardView` (60/90/120+ Hz), zero-alloc draw loop, pre-allocated 384-particle pool, battery/thermal `RenderBudget` | **Completed** |
 | Audio | `bgm-32s.wav` + `glass/combo/whoosh.wav` + 29 synthesized 44.1kHz PCM `ArcadeCue`s + `TapSound` + `EffectPitch` | `bgm_32s.ogg` (seamless loop, 93% smaller) + `glass/combo/whoosh.wav` + deterministic 44.1kHz PCM synth for all 29 cues + `TapSound` on dedicated FIFO audio thread | **Completed** |
 | Haptics | CoreHaptics (`grab`, `release(0..5)`, `mediumPop`, `heavyPop`, `damage`) + UI light click | `Vibrator`/`VibratorManager` (`VibrationEffect.createOneShot` / `createWaveform` amplitude-scaled, API 26–35) | **Completed** |
@@ -45,9 +46,9 @@
 
 | System | iOS Implementation | Android Implementation | Status |
 |---|---|---|---|
-| Daily Missions & Stars | 3 tiered missions (+1/+2/+3 + 1 set bonus), UTC day bitmask receipts (`DayReceipt`), login streak + monthly shield + 3-day (+5★) | Exact idempotent `RewardJournal` & `CollectionProgress` model + `CollectionStore` | **Completed** |
-| Cosmetics Shop | Earned / Price / Streak / Event gates, confirmation dialog, anti-double-spend lock | Exact port with atomic persistence, purchase lock, & deferred offline wallet cap (`<= 35★`) | **Completed** |
-| Career & Achievements | 100 levels (`n*(120+8n)`), 6 titles, 4 profile frames, milestone stars every 5 levels, 25 achievements (`basisPoints`) | Exact port with identical IDs (`droprush.achievement.*.v1`) & XP formula | **Completed** |
+| Daily Missions & Stars | 3 tiered missions (+1/+2/+3 + 1 set bonus), UTC day bitmask receipts (`DayReceipt`), login streak + monthly shield + 3-day (+5★), scoped Lifetime Stars header | Exact idempotent `RewardJournal` & `CollectionProgress` model + `CollectionStore` + `missions.lifetimeStars` scoped banner | **Completed** |
+| Cosmetics Shop | Earned / Price / Streak / Event gates, confirmation dialog, anti-double-spend lock, scoped Spendable Balance header | Exact port with atomic persistence, purchase lock, deferred offline wallet cap (`<= 35★`), & `collection.balance` scoped banner | **Completed** |
+| Career & Achievements | 100 levels (`n*(120+8n)`), 6 titles, 4 profile frames, milestone stars every 5 levels, 25 achievements (`basisPoints`) grouped into collapsible Earned/Locked cards (4 per page) | Exact port with identical IDs (`droprush.achievement.*.v1`), XP formula, Career ↔ Local Stats hub tabs, & 7-language collapsible paginated achievement groups | **Completed** |
 | Menu Badges & Progressive Unlocks | Unseen dots (Missions, Collection, Career, Weekly), sticky unlocks (Collection at 1st star; Career/Weekly at 3 rounds), one-time "New!" banner | Exact port (`MenuBadgeRecord`, `MenuUnlockRecord`, `MenuUXStore`) | **Completed** |
 | Tutorial & Onboarding | 8 lessons (5 interactive practice boards + 3 guide cards) | Exact Compose port (`TutorialScreen`) with live tilt+drag practice boards | **Completed** |
 | Local Device Stats | `LocalStats` (rounds, avg duration, replays, mode breakdown, Endless losses by level, D1/D7/D30 return visits), excluded from backup | Exact port (`LocalStats`, `LocalStatsStore`) + `backup_rules.xml` / `data_extraction_rules.xml` exclusion | **Completed** |
@@ -71,8 +72,8 @@
 |---|---|---|---|
 | Supported Languages | 7 (`en`, `tr`, `es`, `de`, `fr`, `ja`, `pt`) | All 7 with complete compile-time checked translation tables (verified by automated tests) | **Completed** |
 | In-App Language Switcher | `LanguageDialog` persisted in preferences | Instant reactive Compose + game canvas switch (`LanguageDialogScreen`) persisted in `PreferencesStore` | **Completed** |
-| RTL & Layout Safety | `supportsRtl`, flexible layouts | `android:supportsRtl="true"`, `LayoutDirection` aware, `safeDrawingPadding()` for notches/gesture bars, tablet & landscape side-rail support | **Completed** |
-| Accessibility | Dynamic Type, Reduce Motion, VoiceOver labels/hints | Font scale adaptation (`fontScale >= 1.45f`), `ANIMATOR_DURATION_SCALE == 0f` Reduce Motion, TalkBack semantics, `>= 48dp` touch targets, automated WCAG contrast test | **Completed** |
+| RTL, Orientation & Layout Safety | `supportsRtl`, portrait on iPhone / adaptive on iPad | `android:supportsRtl="true"`, `LayoutDirection` aware, `safeDrawingPadding()`, strict portrait lock on mobile phones (`smallestScreenWidthDp < 600` via `DeviceOrientationPolicy`), portrait + landscape freedom preserved on tablets (`>= 600dp`) | **Completed** |
+| Accessibility | Dynamic Type, Reduce Motion, VoiceOver labels/hints | Font scale adaptation (`fontScale >= 1.45f`), `ANIMATOR_DURATION_SCALE == 0f` Reduce Motion, TalkBack semantics, `>= 48dp` touch targets, automated WCAG contrast test (including `0.16`/`0.17` translucent surfaces) | **Completed** |
 
 ## 7. Notes for ChatGPT (iOS) & Talha — Platform Differences & Cross-Platform Sync
 

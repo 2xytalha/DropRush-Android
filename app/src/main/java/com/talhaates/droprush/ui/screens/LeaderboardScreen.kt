@@ -1,6 +1,7 @@
 package com.talhaates.droprush.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -131,7 +133,7 @@ fun LeaderboardScreen(
             RushHeader(
                 title = language(GameText.LEADERBOARDS),
                 icon = ArcadeIcons.Trophy,
-                accent = TiltFuseColors.rushBlue
+                accent = TiltFuseColors.rushOrange
             )
 
             if (!presented) {
@@ -319,15 +321,21 @@ fun LeaderboardScreen(
                             }
                         }
                     }
-                    MenuAction(
-                        title = language(GameText.GC_REFRESH),
-                        icon = ArcadeIcons.Restart,
-                        primary = false,
-                        onClick = {
-                            onRefresh()
-                            refreshSerial += 1
-                        }
-                    )
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        MenuAction(
+                            title = language(GameText.GC_REFRESH),
+                            icon = ArcadeIcons.Restart,
+                            primary = false,
+                            onClick = {
+                                onRefresh()
+                                refreshSerial += 1
+                            },
+                            modifier = Modifier.widthIn(max = 245.dp)
+                        )
+                    }
                 }
             }
         }

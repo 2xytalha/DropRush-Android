@@ -1,8 +1,10 @@
 package com.talhaates.droprush
 
 import android.content.Context
+import android.content.pm.ActivityInfo
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -35,6 +37,7 @@ import com.talhaates.droprush.ui.screens.DailyResultsScreen
 import com.talhaates.droprush.ui.screens.DockDestination
 import com.talhaates.droprush.ui.screens.DropRushAppRoot
 import com.talhaates.droprush.ui.screens.LanguageDialogScreen
+import com.talhaates.droprush.ui.screens.LaunchIntroOverlay
 import com.talhaates.droprush.ui.screens.LeaderboardScreen
 import com.talhaates.droprush.ui.screens.LobbyDock
 import com.talhaates.droprush.ui.screens.LobbyUiBadges
@@ -42,12 +45,14 @@ import com.talhaates.droprush.ui.screens.LobbyUiUnlocks
 import com.talhaates.droprush.ui.screens.LocalStatsScreen
 import com.talhaates.droprush.ui.screens.MainMenuScreen
 import com.talhaates.droprush.ui.screens.ModeRecordsUi
+import com.talhaates.droprush.ui.screens.ProgressHubTabs
 import com.talhaates.droprush.ui.screens.TutorialScreen
 import com.talhaates.droprush.ui.screens.WeeklyScreen
 import com.talhaates.droprush.ui.screens.renderDailyPosterBitmap
 import com.talhaates.droprush.ui.theme.LocalGameLanguage
 import com.talhaates.droprush.ui.theme.LocalReduceMotion
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -68,6 +73,8 @@ class ComposeUiTest {
     @Test
     fun mainMenuAndFiveTabLobbyDockRenderAndDispatchClicks() {
         var startedMode: GameMode? = null
+        var openedSettings = false
+        var openedWeekly = false
 
         composeRule.setContent {
             CompositionLocalProvider(
@@ -81,10 +88,20 @@ class ComposeUiTest {
                     pendingAnnouncement = null,
                     onDismissAnnouncement = {},
                     onStartMode = { startedMode = it },
-                    onResumeEndless = {}
+                    onResumeEndless = {},
+                    weeklyUnlocked = true,
+                    weeklyBadge = true,
+                    onOpenWeekly = { openedWeekly = true },
+                    onOpenSettings = { openedSettings = true }
                 )
             }
         }
+
+        composeRule.onNodeWithTag("home.settings").assertIsDisplayed().performClick()
+        assertTrue(openedSettings)
+
+        composeRule.onNodeWithTag("home.weekly.reminder").assertIsDisplayed().performClick()
+        assertTrue(openedWeekly)
 
         composeRule.onNodeWithTag("home.mode.blitz").performScrollTo().assertIsDisplayed().performClick()
         assertEquals(GameMode.BLITZ, startedMode)
@@ -95,6 +112,19 @@ class ComposeUiTest {
         composeRule.onNodeWithTag("home.mode.endless").performScrollTo().assertIsDisplayed().performClick()
         composeRule.onNodeWithTag("home.endless.resume").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("home.endless.new").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun launchIntroOverlayRendersWordmarkAndIntroAnimation() {
+        composeRule.setContent {
+            CompositionLocalProvider(
+                LocalGameLanguage provides GameLanguage.TR,
+                LocalReduceMotion provides true
+            ) {
+                LaunchIntroOverlay()
+            }
+        }
+        composeRule.onNodeWithTag("launch.intro").assertIsDisplayed()
     }
 
     @Test
@@ -130,6 +160,27 @@ class ComposeUiTest {
     }
 
     @Test
+    fun progressHubTabsSwitchBetweenCareerAndStats() {
+        var selectedStats = false
+        composeRule.setContent {
+            CompositionLocalProvider(
+                LocalGameLanguage provides GameLanguage.EN,
+                LocalReduceMotion provides true
+            ) {
+                ProgressHubTabs(
+                    statisticsSelected = false,
+                    careerBadge = true,
+                    onSelectCareer = { selectedStats = false },
+                    onSelectStats = { selectedStats = true }
+                )
+            }
+        }
+        composeRule.onNodeWithTag("hub.career").assertIsDisplayed()
+        composeRule.onNodeWithTag("hub.stats").assertIsDisplayed().performClick()
+        assertTrue(selectedStats)
+    }
+
+    @Test
     fun languageDialogSwitchesBetweenAllSevenLanguages() {
         var chosen: GameLanguage? = null
         composeRule.setContent {
@@ -157,7 +208,7 @@ class ComposeUiTest {
     }
 
     @Test
-    fun collectionCareerWeeklyLeaderboardStatsCloudTutorialRenderCleanly() {
+    fun collectionThemesShowsScopedBalanceAndCategories() {
         val now = Instant.parse("2026-06-15T12:00:00Z")
         val col = CollectionProgress(now).apply { checkIn(now) }
 
@@ -178,12 +229,38 @@ class ComposeUiTest {
                 )
             }
         }
+        composeRule.onNodeWithTag("collection.balance").assertIsDisplayed()
         composeRule.onNodeWithTag("collection.cat.blocks").assertIsDisplayed()
         composeRule.onNodeWithTag("collection.cat.trails").assertIsDisplayed().performClick()
     }
 
     @Test
-    fun careerAndWeeklyAndStatsScreensRender() {
+    fun missionsPageShowsScopedLifetimeStars() {
+        val now = Instant.parse("2026-06-15T12:00:00Z")
+        val col = CollectionProgress(now).apply { checkIn(now) }
+
+        composeRule.setContent {
+            CompositionLocalProvider(
+                LocalGameLanguage provides GameLanguage.EN,
+                LocalReduceMotion provides true
+            ) {
+                CollectionScreen(
+                    progress = col,
+                    purchasing = null,
+                    page = CollectionPage.MISSIONS,
+                    onRefresh = {},
+                    onViewed = {},
+                    onEquip = {},
+                    onBuy = { false },
+                    onClose = {}
+                )
+            }
+        }
+        composeRule.onNodeWithTag("missions.lifetimeStars").assertIsDisplayed()
+    }
+
+    @Test
+    fun careerScreenRendersCollapsiblePaginatedAchievements() {
         val career = CareerProgress()
         composeRule.setContent {
             CompositionLocalProvider(
@@ -195,7 +272,7 @@ class ComposeUiTest {
                     summary = career.summary,
                     syncState = CareerSyncState.LOCAL,
                     hubTabs = {},
-                    onOpenStats = {},
+                    onOpenSettings = {},
                     onOpenCloud = {},
                     onRetrySync = {},
                     onClose = {}
@@ -203,6 +280,11 @@ class ComposeUiTest {
             }
         }
         composeRule.onNodeWithText("0 / 25").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("career.earned").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("career.locked").performScrollTo().assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("career.locked.page").performScrollTo().assertTextContains("1 / 7")
+        composeRule.onNodeWithTag("career.locked.next").performScrollTo().performClick()
+        composeRule.onNodeWithTag("career.locked.page").performScrollTo().assertTextContains("2 / 7")
     }
 
     @Test
@@ -248,6 +330,27 @@ class ComposeUiTest {
     }
 
     @Test
+    fun dropRushAppRootShowsLaunchOverlayWhenIntroEnabled() {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        val manager = GameManager(context)
+        try {
+            composeRule.mainClock.autoAdvance = false
+            composeRule.setContent {
+                DropRushAppRoot(
+                    manager = manager,
+                    incomingDeepLink = null,
+                    onDeepLinkConsumed = {},
+                    skipLaunchIntro = false
+                )
+            }
+            composeRule.onNodeWithTag("launch.intro").assertIsDisplayed()
+        } finally {
+            composeRule.mainClock.autoAdvance = true
+            manager.dispose()
+        }
+    }
+
+    @Test
     fun tutorialWeeklyLeaderboardCloudAndLocalStatsComposeWithoutCrash() {
         val now = Instant.parse("2026-06-15T12:00:00Z")
         val col = CollectionProgress(now)
@@ -259,7 +362,6 @@ class ComposeUiTest {
                 WeeklyScreen(
                     collection = col,
                     weeklyBestProvider = { 5_000L },
-                    hubTabs = {},
                     onStart = {},
                     onOpenRankings = {},
                     onClose = {}
@@ -368,5 +470,18 @@ class ComposeUiTest {
             }
         }
         composeRule.onAllNodesWithText("22,000").onFirst().assertIsDisplayed()
+    }
+
+    @Test
+    fun deviceOrientationPolicyLocksPortraitOnPhonesAndAllowsRotationOnTablets() {
+        assertTrue(DeviceOrientationPolicy.shouldLockPortrait(360))
+        assertTrue(DeviceOrientationPolicy.shouldLockPortrait(411))
+        assertTrue(DeviceOrientationPolicy.shouldLockPortrait(599))
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, DeviceOrientationPolicy.requestedOrientationFor(411))
+
+        assertFalse(DeviceOrientationPolicy.shouldLockPortrait(600))
+        assertFalse(DeviceOrientationPolicy.shouldLockPortrait(800))
+        assertFalse(DeviceOrientationPolicy.shouldLockPortrait(0))
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, DeviceOrientationPolicy.requestedOrientationFor(720))
     }
 }

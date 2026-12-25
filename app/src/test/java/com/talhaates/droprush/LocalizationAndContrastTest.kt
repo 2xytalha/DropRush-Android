@@ -156,6 +156,27 @@ class LocalizationAndContrastTest {
         // Large/bold accent labels (star counters & badges on cream cards): WCAG AA large text >= 3.0
         val rushOrangeOnCream = contrastRatio(TiltFuseColors.rushOrange, TiltFuseColors.cream)
         assertTrue("Contrast too low for rushOrange on cream: $rushOrangeOnCream (< 3.0)", rushOrangeOnCream >= 3.0)
+
+        // Light translucent header (0.17) and secondary action (0.16) surfaces over white (iOS 8fb9d60)
+        val menuAccents = listOf(
+            "rushBlue" to TiltFuseColors.rushBlue,
+            "rushOrange" to TiltFuseColors.rushOrange,
+            "dailyInk" to TiltFuseColors.dailyInk,
+            "mint" to TiltFuseColors.mint,
+            "blackWorstCase" to Color.Black
+        )
+        for ((name, accent) in menuAccents) {
+            for (alpha in listOf(0.16f, 0.17f)) {
+                val surface = Color(
+                    red = 1f - alpha + accent.red * alpha,
+                    green = 1f - alpha + accent.green * alpha,
+                    blue = 1f - alpha + accent.blue * alpha,
+                    alpha = 1f
+                )
+                val ratio = contrastRatio(TiltFuseColors.ink, surface)
+                assertTrue("Contrast too low for ink on $name@$alpha surface: $ratio (< 4.5)", ratio >= 4.5)
+            }
+        }
     }
 
     private fun linearize(c: Float): Double {

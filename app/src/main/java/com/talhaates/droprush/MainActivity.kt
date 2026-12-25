@@ -1,7 +1,10 @@
 package com.talhaates.droprush
 
+import android.annotation.SuppressLint
 import android.app.Application
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -17,6 +20,25 @@ import com.talhaates.droprush.ui.screens.DropRushAppRoot
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+
+/**
+ * Keeps mobile phones (< 600dp smallest screen width) strictly in portrait mode
+ * so tilt controls remain predictable, while leaving tablets and unfolded large
+ * screens free to rotate between portrait and landscape.
+ */
+object DeviceOrientationPolicy {
+    const val TABLET_MIN_SMALLEST_WIDTH_DP = 600
+
+    fun shouldLockPortrait(smallestScreenWidthDp: Int): Boolean =
+        smallestScreenWidthDp in 1 until TABLET_MIN_SMALLEST_WIDTH_DP
+
+    fun requestedOrientationFor(smallestScreenWidthDp: Int): Int =
+        if (shouldLockPortrait(smallestScreenWidthDp)) {
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+}
 
 /**
  * Retains GameManager across configuration changes (orientation, foldable resize,
@@ -49,6 +71,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        applyOrientationPolicy(resources.configuration)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
@@ -63,6 +86,19 @@ class MainActivity : ComponentActivity() {
                 incomingDeepLink = pendingLink,
                 onDeepLinkConsumed = { viewModel.clearDeepLink() }
             )
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        applyOrientationPolicy(newConfig)
+    }
+
+    @SuppressLint("SourceLockedOrientationActivity")
+    private fun applyOrientationPolicy(configuration: Configuration) {
+        val desired = DeviceOrientationPolicy.requestedOrientationFor(configuration.smallestScreenWidthDp)
+        if (requestedOrientation != desired) {
+            requestedOrientation = desired
         }
     }
 

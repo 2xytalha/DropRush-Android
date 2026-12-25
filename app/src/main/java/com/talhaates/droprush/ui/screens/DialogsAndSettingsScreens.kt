@@ -472,6 +472,7 @@ fun LocalStatsScreen(
     stats: LocalStats,
     onAppearVisit: () -> Unit,
     onClose: () -> Unit,
+    hubTabs: @Composable () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val language = LocalGameLanguage.current
@@ -488,9 +489,9 @@ fun LocalStatsScreen(
             RushHeader(
                 title = LocalStatsCopy.TITLE.text(language),
                 icon = ArcadeIcons.ChartBar,
-                accent = TiltFuseColors.rushBlue,
-                subtitle = LocalStatsCopy.SOURCE.text(language)
+                accent = TiltFuseColors.rushBlue
             )
+            hubTabs()
 
             // Summary metrics
             Column(
