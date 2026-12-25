@@ -27,6 +27,29 @@ android {
         )
     }
 
+    val releaseKeystorePath = System.getenv("DROPRUSH_KEYSTORE_PATH")
+    val releaseKeystorePassword = System.getenv("DROPRUSH_KEYSTORE_PASSWORD")
+    val releaseKeyAlias = System.getenv("DROPRUSH_KEY_ALIAS")
+    val releaseKeyPassword = System.getenv("DROPRUSH_KEY_PASSWORD")
+    val hasReleaseSigning = !releaseKeystorePath.isNullOrBlank() &&
+        !releaseKeystorePassword.isNullOrBlank() &&
+        !releaseKeyAlias.isNullOrBlank() &&
+        !releaseKeyPassword.isNullOrBlank() &&
+        file(releaseKeystorePath).exists()
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseKeystorePath!!)
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+                enableV1Signing = true
+                enableV2Signing = true
+            }
+        }
+    }
+
     buildTypes {
         debug {
             isMinifyEnabled = false
@@ -38,8 +61,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // Unsigned release / AAB infrastructure ready for future Play Store signing;
-            // CI debug & installable APK builds do not require production keys.
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 

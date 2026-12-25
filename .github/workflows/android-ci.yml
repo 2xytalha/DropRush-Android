@@ -42,8 +42,32 @@ jobs:
       - name: Build installable test APK (debug)
         run: ./gradlew assembleDebug --stacktrace
 
-      - name: Verify Play Store bundle (unsigned release AAB with R8)
-        run: ./gradlew bundleRelease --stacktrace
+      - name: Build Play Store bundle (Release AAB with R8 & optional signing)
+        id: release_aab
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          DROPRUSH_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          DROPRUSH_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          DROPRUSH_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$DROPRUSH_KEYSTORE_PASSWORD" ] && [ -n "$DROPRUSH_KEY_ALIAS" ] && [ -n "$DROPRUSH_KEY_PASSWORD" ]; then
+            KEYSTORE_FILE="${RUNNER_TEMP}/droprush-upload.jks"
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+            export DROPRUSH_KEYSTORE_PATH="$KEYSTORE_FILE"
+            ./gradlew bundleRelease --stacktrace
+            jarsigner -verify -strict app/build/outputs/bundle/release/app-release.aab
+            mkdir -p artifacts/aab
+            cp app/build/outputs/bundle/release/app-release.aab artifacts/aab/DropRush-1.4.1-release-signed.aab
+            ls -lh artifacts/aab/DropRush-1.4.1-release-signed.aab
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            ./gradlew bundleRelease --stacktrace
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Clean up temporary keystore
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/droprush-upload.jks"
 
       - name: Prepare downloadable APK artifact
         run: |
@@ -59,7 +83,17 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Upload Play Store Signed Release AAB
+        if: steps.release_aab.outputs.signed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: DropRush-Android-Release-AAB-Signed
+          path: artifacts/aab/DropRush-1.4.1-release-signed.aab
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Upload unsigned Release AAB
+        if: steps.release_aab.outputs.signed != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: DropRush-Android-Release-AAB-Unsigned
