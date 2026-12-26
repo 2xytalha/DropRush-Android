@@ -621,7 +621,7 @@ private fun ArcadeModeButton(
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(if (large) 6.dp else 2.dp, Alignment.CenterVertically),
+            verticalArrangement = Arrangement.spacedBy(if (large) 6.dp else if (endless) 0.dp else 2.dp, Alignment.CenterVertically),
             modifier = Modifier
                 .fillMaxWidth()
                 .then(
@@ -634,7 +634,7 @@ private fun ArcadeModeButton(
                         Modifier
                             .widthIn(max = side * (if (endless) 0.63f else 0.31f))
                             .rotate(rotationDeg)
-                            .padding(3.dp)
+                            .padding(horizontal = 3.dp, vertical = if (endless) 1.dp else 3.dp)
                     }
                 )
         ) {
@@ -643,13 +643,15 @@ private fun ArcadeModeButton(
                 contentDescription = null,
                 tint = if (mode == GameMode.BLITZ) TiltFuseColors.gold else Color.White,
                 modifier = Modifier.size(
-                    minOf(42.dp, side * (if (endless) 0.075f else 0.092f))
+                    minOf(42.dp, side * (if (endless) 0.062f else 0.092f))
                 )
             )
+            val titleSizeSp = if (large) 24f else side.value * (if (endless) 0.066f else 0.064f)
             Text(
                 text = title.uppercase(language.locale),
                 color = Color.White,
-                fontSize = if (large) 24.sp else (side.value * (if (endless) 0.076f else 0.064f)).sp,
+                fontSize = titleSizeSp.sp,
+                lineHeight = (titleSizeSp * 1.06f).sp,
                 fontWeight = FontWeight.Black,
                 fontFamily = ArcadeFont,
                 maxLines = if (large) 2 else 1,

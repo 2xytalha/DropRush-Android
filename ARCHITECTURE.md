@@ -2,7 +2,7 @@
 
 - **Package ID:** `com.talhaates.droprush`
 - **Minimum SDK:** Android 8.0 (API 26)
-- **Target / Compile SDK:** Android 15 (API 35)
+- **Target / Compile SDK:** Android 16 (API 36)
 - **Language & UI:** Kotlin 2.1, Jetpack Compose (Material 3 primitives with custom Arcade design system), Coroutines + `StateFlow`
 - **Reference iOS Baseline:** `2xytalha/TiltFuse` commit `ffbabbeb76f812ec5cffafdce4f985d8defabb5b`
 

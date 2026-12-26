@@ -3,8 +3,8 @@
 - **Reference iOS Commit:** `ffbabbeb76f812ec5cffafdce4f985d8defabb5b` (`2xytalha/TiltFuse`, `main`)
 - **Android Repository:** `https://github.com/2xytalha/DropRush-Android`
 - **Package ID:** `com.talhaates.droprush`
-- **Version:** `1.4.1` (`versionCode = 48`)
-- **Target Baseline:** Android 8.0+ (API 26) to Android 15 (API 35)
+- **Version:** `1.4.1` (`versionCode = 49`)
+- **Target Baseline:** Android 8.0+ (API 26) to Android 16 (API 36)
 
 ## Phase Progress
 
@@ -14,8 +14,9 @@
 | **Phase 2** | Core rules, JBox2D 2D physics engine, fixed-timestep simulation, tilt/drag/throw/magnet/aim-assist, match/fuse/cross/clear, audio PCM synth & haptics | **Completed** | Unit + headless Box2D physics tests passing + CI green |
 | **Phase 3** | Procedural textures (all 12 block themes, 8 trails, 7 bursts, 7 fields), hardware Canvas game view, all 4 game modes, Compose lobby/dock/HUD/menus & animations | **Completed** | Compile + unit tests + CI green |
 | **Phase 4** | Career, 25 achievements, Daily Missions, Weekly Events, Star economy, Cosmetics shop, atomic persistence, Local Stats, Tutorial (8 lessons), 7-language localization, modular Play Games v2 & WorkManager reminders | **Completed** | Full app compile + CI green |
-| **Phase 5** | Comprehensive test suite (54 automated tests: gameplay, physics, economy, persistence, localization, WCAG contrast, Compose UI, orientation policy + Android instrumented tests), performance/lint audit (0 errors), GitHub Actions CI + downloadable APK (`17 MB` debug) & unsigned release AAB (`7.0 MB` R8) | **Completed** | 54/54 tests passed, 0 lint errors, APK & AAB verified, CI green |
-| **Sync `ffbabbe` + Android Polish** | Ported iOS `8fb9d60` & `ffbabbeb` (streamlined lobby without top bar, Weekly Event modal popup, restored `ModeStack` proportions, light translucent themed headers/buttons, scoped Missions/Collection star wallets, Career ↔ Local Stats hub tabs, collapsible 4-per-page Earned/Locked achievements), exact iOS launch animation (`LaunchIntroOverlay` + Android 12+ splash handoff), and portrait-only lock on mobile phones (`sw < 600dp`) while preserving tablet rotation | **Completed** | 54/54 tests passed, 0 lint errors, APK & AAB verified |
+| **Phase 5** | Comprehensive test suite (54 automated tests: gameplay, physics, economy, persistence, localization, WCAG contrast, Compose UI, orientation policy + Android instrumented tests), performance/lint audit (0 errors), GitHub Actions CI + downloadable APK & signed release AAB | **Completed** | 54/54 tests passed, 0 lint errors, APK & AAB verified, CI green |
+| **Sync `ffbabbe` + Android Polish** | Ported iOS `8fb9d60` & `ffbabbeb`, exact iOS launch animation (`LaunchIntroOverlay` + Android 12+ splash handoff), and portrait-only lock on mobile phones (`sw < 600dp`) while preserving tablet rotation | **Completed** | 54/54 tests passed, 0 lint errors, APK & AAB verified |
+| **Play Store Release Prep (Build 49 / API 36)** | Upgraded `compileSdk`/`targetSdk` to 36 (Android 16 + predictive back + 16 KB page alignment verified), bumped `versionCode = 49`, added dedicated Android `PRIVACY_POLICY.md` & `DATA_SAFETY_REPORT.md` (iOS policy untouched), kept Play Games offline (`play_games_configured = false`), added `ndk.debugSymbolLevel = "SYMBOL_TABLE"`, Release Lint, 512×512 store icon, 1024×500 feature graphic, and 6 real 1080×1920 Android screenshots | **Completed** | 54/54 tests, 0 Debug/Release Lint errors, 16 KB verified, signed AAB verified |
 
 ## Completed Items
 - **Phase 1:** Audited `2xytalha/TiltFuse`, created `2xytalha/DropRush-Android`, configured Gradle/Kotlin/Compose/JBox2D/Play Games v2/WorkManager, imported & optimized official assets, and verified debug APK build.

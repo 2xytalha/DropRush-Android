@@ -36,13 +36,13 @@ jobs:
       - name: Run unit, gameplay, economy, persistence & Compose UI tests
         run: ./gradlew testDebugUnitTest --stacktrace
 
-      - name: Run Android Lint
-        run: ./gradlew lintDebug --stacktrace
+      - name: Run Android Lint (Debug & Release)
+        run: ./gradlew lintDebug lintRelease --stacktrace
 
       - name: Build installable test APK (debug)
         run: ./gradlew assembleDebug --stacktrace
 
-      - name: Build Play Store bundle (Release AAB with R8 & optional signing)
+      - name: Build Play Store bundle (Release AAB with R8, 16 KB check & signing)
         id: release_aab
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -56,14 +56,33 @@ jobs:
             export DROPRUSH_KEYSTORE_PATH="$KEYSTORE_FILE"
             ./gradlew bundleRelease --stacktrace
             jarsigner -verify app/build/outputs/bundle/release/app-release.aab | tee /dev/stderr | grep -q "jar verified."
+            echo "=== Signed AAB Certificate Fingerprints ==="
+            keytool -printcert -jarfile app/build/outputs/bundle/release/app-release.aab | grep -E "Owner:|Valid from:|SHA1:|SHA256:"
             mkdir -p artifacts/aab
-            cp app/build/outputs/bundle/release/app-release.aab artifacts/aab/DropRush-1.4.1-release-signed.aab
-            ls -lh artifacts/aab/DropRush-1.4.1-release-signed.aab
+            cp app/build/outputs/bundle/release/app-release.aab artifacts/aab/DropRush-1.4.1-b49-release-signed.aab
+            ls -lh artifacts/aab/DropRush-1.4.1-b49-release-signed.aab
             echo "signed=true" >> "$GITHUB_OUTPUT"
           else
             ./gradlew bundleRelease --stacktrace
             echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
+
+          echo "=== Verify 16 KB ELF Page Size Alignment & AAB Metadata ==="
+          unzip -l app/build/outputs/bundle/release/app-release.aab | grep -E "BUNDLE-METADATA|\.so$" || true
+          TMP_SO=$(mktemp -d)
+          unzip -q -o app/build/outputs/bundle/release/app-release.aab 'base/lib/*' -d "$TMP_SO" || true
+          for so in "$TMP_SO"/base/lib/*/*.so; do
+            [ -f "$so" ] || continue
+            echo "Checking 16 KB alignment: $so"
+            BAD=$(readelf -l -W "$so" | awk '$1 == "LOAD" && $NF != "0x4000" && $NF != "0x10000" { print $0 }')
+            if [ -n "$BAD" ]; then
+              echo "ERROR: Non-16KB aligned LOAD segment in $so:"
+              echo "$BAD"
+              exit 1
+            fi
+          done
+          rm -rf "$TMP_SO"
+          echo "16 KB page alignment verified cleanly."
 
       - name: Clean up temporary keystore
         if: always()
@@ -72,14 +91,14 @@ jobs:
       - name: Prepare downloadable APK artifact
         run: |
           mkdir -p artifacts/apk
-          cp app/build/outputs/apk/debug/app-debug.apk artifacts/apk/DropRush-1.4.1-debug.apk
-          ls -lh artifacts/apk/DropRush-1.4.1-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk artifacts/apk/DropRush-1.4.1-b49-debug.apk
+          ls -lh artifacts/apk/DropRush-1.4.1-b49-debug.apk
 
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
           name: DropRush-Android-APK
-          path: artifacts/apk/DropRush-1.4.1-debug.apk
+          path: artifacts/apk/DropRush-1.4.1-b49-debug.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -88,7 +107,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: DropRush-Android-Release-AAB-Signed
-          path: artifacts/aab/DropRush-1.4.1-release-signed.aab
+          path: artifacts/aab/DropRush-1.4.1-b49-release-signed.aab
           if-no-files-found: error
           retention-days: 30
 
@@ -101,6 +120,14 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Upload Google Play Store visual assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: DropRush-Android-Store-Assets
+          path: store-assets/
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Upload test & lint reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -110,5 +137,7 @@ jobs:
             app/build/reports/tests/
             app/build/reports/lint-results-debug.html
             app/build/reports/lint-results-debug.xml
+            app/build/reports/lint-results-release.html
+            app/build/reports/lint-results-release.xml
           if-no-files-found: ignore
           retention-days: 14

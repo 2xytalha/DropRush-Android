@@ -7,13 +7,13 @@ plugins {
 
 android {
     namespace = "com.talhaates.droprush"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.talhaates.droprush"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 48
+        targetSdk = 36
+        versionCode = 49
         versionName = "1.4.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -23,7 +23,7 @@ android {
         buildConfigField(
             "String",
             "PRIVACY_POLICY_URL",
-            "\"https://github.com/2xytalha/my-webpage/blob/main/droprush/privacy/README.md\""
+            "\"https://github.com/2xytalha/DropRush-Android/blob/main/PRIVACY_POLICY.md\""
         )
     }
 
@@ -61,6 +61,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            ndk {
+                debugSymbolLevel = "SYMBOL_TABLE"
+            }
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
@@ -101,11 +104,14 @@ android {
     lint {
         abortOnError = true
         warningsAsErrors = false
-        checkReleaseBuilds = false
+        checkReleaseBuilds = true
         disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
     }
 
     packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }

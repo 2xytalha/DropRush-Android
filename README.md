@@ -4,11 +4,15 @@ Native Android port of **DropRush!** (Kotlin, Jetpack Compose, JBox2D 2D physics
 
 - **Package ID:** `com.talhaates.droprush`
 - **Minimum Android Version:** Android 8.0 (API 26)
-- **Target Android Version:** Android 15 (API 35)
+- **Target Android Version:** Android 16 (API 36)
+- **Version:** `1.4.1` (`versionCode = 49`)
 - **Reference iOS Commit:** `ffbabbeb76f812ec5cffafdce4f985d8defabb5b` (v1.4.1 / Build 48)
 
 ## Project Documentation
 
+- [`PRIVACY_POLICY.md`](PRIVACY_POLICY.md) — Android Privacy Policy (English & Turkish)
+- [`DATA_SAFETY_REPORT.md`](DATA_SAFETY_REPORT.md) — Google Play Console Data Safety & SDK audit report
+- [`store-assets/`](store-assets/) — Google Play Store 512×512 icon, 1024×500 Feature Graphic, and real 1080×1920 Android screenshots
 - [`IOS_ANDROID_PARITY.md`](IOS_ANDROID_PARITY.md) — iOS ↔ Android feature parity table and cross-platform coordination notes
 - [`PORT_STATUS.md`](PORT_STATUS.md) — Phase-by-phase progress tracker
 - [`ARCHITECTURE.md`](ARCHITECTURE.md) — Native Android architecture, JBox2D physics rationale, rendering, audio, persistence, and modular Play Games design

@@ -499,10 +499,12 @@ fun LobbyDock(
                                 Text(
                                     text = labelText.uppercase(language.locale),
                                     color = TiltFuseColors.ink,
-                                    fontSize = if (isPlay) 12.sp else 10.sp,
+                                    fontSize = if (isPlay) 12.sp else 8.5.sp,
+                                    letterSpacing = if (isPlay) 0.sp else (-0.3).sp,
                                     fontWeight = FontWeight.Black,
                                     fontFamily = ArcadeFont,
                                     maxLines = 1,
+                                    softWrap = false,
                                     overflow = TextOverflow.Ellipsis,
                                     textAlign = TextAlign.Center
                                 )

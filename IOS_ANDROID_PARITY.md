@@ -2,7 +2,7 @@
 
 - **Reference iOS Repository:** `https://github.com/2xytalha/TiltFuse` (`main`)
 - **Reference iOS Commit:** `ffbabbeb76f812ec5cffafdce4f985d8defabb5b` (*Restore lobby proportions and compact career navigation* + `8fb9d60` *Streamline arcade menus, scope star totals and add weekly event popup*, v1.4.1 / Build 48)
-- **Android Repository:** `https://github.com/2xytalha/DropRush-Android` (`com.talhaates.droprush`, minSdk 26 / targetSdk 35, v1.4.1 / versionCode 48)
+- **Android Repository:** `https://github.com/2xytalha/DropRush-Android` (`com.talhaates.droprush`, minSdk 26 / targetSdk 36, v1.4.1 / versionCode 49)
 
 ## 1. Core Gameplay & Physics Parity
 

@@ -3,6 +3,13 @@
 All notable changes to **DropRush! (Android)** are documented in this file.
 Reference iOS version: **v1.4.1 (Build 48)** — commit `ffbabbeb76f812ec5cffafdce4f985d8defabb5b` (`2xytalha/TiltFuse`).
 
+## [1.4.1 (Build 49)] — Android 16 (SDK 36), Play Store Privacy/Data Safety & Store Assets
+
+- **Android 16 (API 36) & Build 49:** Upgraded `compileSdk = 36` and `targetSdk = 36`, bumped `versionCode = 49` (keeping `versionName = "1.4.1"`), enabled `android:enableOnBackInvokedCallback="true"`, enforced uncompressed 16 KB page-aligned native libraries (`useLegacyPackaging = false`, verified `0x4000` ELF alignment across all 4 ABIs), enabled `ndk.debugSymbolLevel = "SYMBOL_TABLE"`, and enabled Release Lint (`lintRelease`, 0 errors).
+- **Android Privacy Policy & Data Safety Audit:** Added dedicated bilingual Android privacy policy (`PRIVACY_POLICY.md`, linked via `BuildConfig.PRIVACY_POLICY_URL`) without modifying the iOS policy, plus full SDK/permission audit (`DATA_SAFETY_REPORT.md`). Kept Google Play Games passive (`play_games_configured = false`) for clean offline operation.
+- **Google Play Store Visual Assets:** Added official `512×512` store icon, `1024×500` Feature Graphic, and 6 authentic `1080×1920` Android screenshots under `store-assets/` (also fixed compact `360dp` spacing on the `ENDLESS` record capsule and `COLLECTION` dock label spotted during visual review).
+- **Signed Play Store AAB CI:** Updated `.github/workflows/android-ci.yml` to run Debug + Release Lint, automated 16 KB ELF alignment checks, AAB signature + SHA-1/SHA-256 certificate verification using the existing upload keystore secrets, and `DropRush-Android-Store-Assets` artifact publishing.
+
 ## [1.4.1+sync-ffbabbe] — iOS `ffbabbeb` Parity, Launch Animation & Phone Portrait Lock
 
 ### iOS Sync (`8fb9d60` & `ffbabbeb`)
